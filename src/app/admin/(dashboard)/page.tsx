@@ -1,0 +1,168 @@
+import Link from "next/link";
+import {
+  formatVnd,
+  LOW_STOCK_THRESHOLD,
+  ORDER_STATUS_LABELS,
+} from "@/lib/domain";
+import { createServerSupabase } from "@/lib/supabase/server";
+import type { Order, Product } from "@/types";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminOverviewPage() {
+  const supabase = await createServerSupabase();
+
+  const [{ data: ordersData }, { data: productsData }] = await Promise.all([
+    supabase
+      .from("orders")
+      .select("id, order_code, customer_name, total, status, created_at")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("products")
+      .select("id, name, stock, is_active, price")
+      .order("stock", { ascending: true }),
+  ]);
+
+  const orders = (ordersData ?? []) as Array<
+    Pick<Order, "id" | "order_code" | "customer_name" | "total" | "status" | "created_at">
+  >;
+  const products = (productsData ?? []) as Array<
+    Pick<Product, "id" | "name" | "stock" | "is_active" | "price">
+  >;
+
+  const totalRevenue = orders
+    .filter((o) => o.status === "completed")
+    .reduce((sum, o) => sum + o.total, 0);
+  const totalOrders = orders.length;
+  const pendingOrders = orders.filter((o) => o.status === "pending");
+  const lowStockProducts = products.filter(
+    (p) => p.is_active && p.stock <= LOW_STOCK_THRESHOLD
+  );
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-semibold text-stone-900">Tổng quan</h1>
+        <p className="mt-1 text-sm text-stone-600">
+          Theo dõi nhanh doanh thu, đơn cần duyệt và tồn kho sản phẩm.
+        </p>
+      </div>
+
+      {/* KPI cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="border border-stone-200 bg-white p-5">
+          <p className="text-xs text-stone-500">Tổng doanh thu (đơn hoàn tất)</p>
+          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
+            {formatVnd(totalRevenue)}
+          </p>
+        </div>
+
+        <div className="border border-stone-200 bg-white p-5">
+          <p className="text-xs text-stone-500">Tổng số đơn hàng</p>
+          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
+            {totalOrders}
+          </p>
+        </div>
+
+        <div className="border border-stone-200 bg-white p-5">
+          <p className="text-xs text-stone-500">Đơn chờ duyệt</p>
+          <p className="mt-2 text-2xl font-semibold text-[#722F37] tabular-nums">
+            {pendingOrders.length}
+          </p>
+        </div>
+
+        <div className="border border-stone-200 bg-white p-5">
+          <p className="text-xs text-stone-500">
+            Sản phẩm sắp hết hàng (≤ {LOW_STOCK_THRESHOLD})
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
+            {lowStockProducts.length}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Pending orders */}
+        <section className="border border-stone-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-stone-900">
+              Đơn chờ duyệt mới nhất
+            </h2>
+            <Link
+              href="/admin/orders"
+              className="text-xs font-medium text-[#722F37] hover:underline"
+            >
+              Xem tất cả →
+            </Link>
+          </div>
+
+          {pendingOrders.length === 0 ? (
+            <p className="mt-4 text-sm text-stone-500">
+              Không có đơn hàng nào đang chờ duyệt.
+            </p>
+          ) : (
+            <ul className="mt-4 divide-y divide-stone-100 text-sm">
+              {pendingOrders.slice(0, 5).map((order) => (
+                <li
+                  key={order.id}
+                  className="flex items-center justify-between gap-3 py-2.5"
+                >
+                  <div>
+                    <p className="font-medium text-stone-900 tabular-nums">
+                      {order.order_code}
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      {order.customer_name} · {ORDER_STATUS_LABELS[order.status]}
+                    </p>
+                  </div>
+                  <span className="font-medium text-stone-900 tabular-nums">
+                    {formatVnd(order.total)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Low stock */}
+        <section className="border border-stone-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-stone-900">
+              Sản phẩm sắp hết hàng
+            </h2>
+            <Link
+              href="/admin/products"
+              className="text-xs font-medium text-[#722F37] hover:underline"
+            >
+              Quản lý kho →
+            </Link>
+          </div>
+
+          {lowStockProducts.length === 0 ? (
+            <p className="mt-4 text-sm text-stone-500">
+              Tất cả sản phẩm đang bán đều có đủ tồn kho.
+            </p>
+          ) : (
+            <ul className="mt-4 divide-y divide-stone-100 text-sm">
+              {lowStockProducts.slice(0, 6).map((prod) => (
+                <li
+                  key={prod.id}
+                  className="flex items-center justify-between gap-3 py-2.5"
+                >
+                  <span className="text-stone-800">{prod.name}</span>
+                  <span
+                    className={`text-xs font-medium tabular-nums ${
+                      prod.stock === 0 ? "text-red-700" : "text-amber-800"
+                    }`}
+                  >
+                    Còn {prod.stock} chai
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

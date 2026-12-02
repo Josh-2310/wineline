@@ -1,12 +1,12 @@
--- Migration: Hạng thành viên (member / vip / svip) + Lịch sử đơn của người dùng
--- Chạy file này trong Supabase Dashboard -> SQL Editor (an toàn khi chạy nhiều lần)
+-- Gộp đầy đủ migration (Hạng thành viên + Lịch sử đơn + Ảnh bill chuyển khoản)
+-- Dán toàn bộ file này vào Supabase Dashboard -> SQL Editor rồi bấm Run
 
--- 1. Thêm cột membership_tier vào profiles
+-- 1. Cột hạng thành viên trên profiles
 alter table public.profiles
   add column if not exists membership_tier text not null default 'member'
   check (membership_tier in ('member', 'vip', 'svip'));
 
--- 2. Thêm user_id và discount_amount vào orders
+-- 2. Cột user_id, discount_amount, transfer_bill_url trên orders
 alter table public.orders
   add column if not exists user_id uuid references auth.users(id) on delete set null;
 
@@ -14,9 +14,12 @@ alter table public.orders
   add column if not exists discount_amount integer not null default 0
   check (discount_amount >= 0);
 
+alter table public.orders
+  add column if not exists transfer_bill_url text;
+
 create index if not exists idx_orders_user_id on public.orders(user_id);
 
--- 3. Cho phép người dùng xem đơn hàng của chính họ
+-- 3. RLS cho phép khách xem đơn của chính mình
 drop policy if exists "orders_select_own" on public.orders;
 create policy "orders_select_own"
   on public.orders for select
@@ -33,8 +36,20 @@ create policy "order_items_select_own"
     )
   );
 
--- 4. Cập nhật RPC place_order hỗ trợ user_id + giảm giá VIP (5%) / SVIP (15%) & freeship
+-- 4. Bucket riêng tư lưu ảnh bill chuyển khoản
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'transfer-bills',
+  'transfer-bills',
+  false,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do nothing;
+
+-- 5. Xóa các bản place_order cũ (7 hoặc 9 tham số) và tạo bản 10 tham số mới
 drop function if exists public.place_order(text, text, text, text, text, text, jsonb);
+drop function if exists public.place_order(text, text, text, text, text, text, jsonb, uuid, text);
 
 create or replace function public.place_order(
   p_order_code text,
@@ -45,7 +60,8 @@ create or replace function public.place_order(
   p_payment_method text,
   p_items jsonb,
   p_user_id uuid default null,
-  p_membership_tier text default 'member'
+  p_membership_tier text default 'member',
+  p_transfer_bill_url text default null
 )
 returns table (
   order_id uuid,
@@ -65,6 +81,11 @@ declare
   v_discount integer := 0;
   v_shipping integer := 0;
   v_tier text := coalesce(p_membership_tier, 'member');
+  v_bill text := case
+    when p_payment_method = 'bank_transfer'
+      then nullif(trim(coalesce(p_transfer_bill_url, '')), '')
+    else null
+  end;
   v_item jsonb;
   v_product record;
   v_qty integer;
@@ -79,11 +100,11 @@ begin
 
   insert into public.orders (
     order_code, user_id, customer_name, customer_phone, shipping_address, note,
-    payment_method, status, subtotal, discount_amount, shipping_fee, total
+    payment_method, transfer_bill_url, status, subtotal, discount_amount, shipping_fee, total
   ) values (
     p_order_code, p_user_id, trim(p_customer_name), trim(p_customer_phone),
     trim(p_shipping_address), coalesce(trim(p_note), ''),
-    p_payment_method, 'pending', 0, 0, 0, 0
+    p_payment_method, v_bill, 'pending', 0, 0, 0, 0
   )
   returning id into v_order_id;
 
@@ -147,8 +168,11 @@ end;
 $$;
 
 grant execute on function public.place_order(
-  text, text, text, text, text, text, jsonb, uuid, text
-) to service_role;
+  text, text, text, text, text, text, jsonb, uuid, text, text
+) to anon, authenticated, service_role;
+
+-- 6. Làm mới schema cache của Supabase API ngay lập tức
+notify pgrst, 'reload schema';
 
 -- Ví dụ nâng hạng thành viên cho tài khoản để test:
 -- update public.profiles set membership_tier = 'vip' where email = 'khach@example.com';

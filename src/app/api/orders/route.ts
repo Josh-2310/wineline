@@ -78,6 +78,10 @@ export async function POST(request: Request) {
     p_items: payload.items!,
     p_user_id: userId,
     p_membership_tier: membershipTier,
+    p_transfer_bill_url:
+      payload.payment_method === "bank_transfer"
+        ? (payload.transfer_bill_url ?? null)
+        : null,
   });
 
   if (error) {

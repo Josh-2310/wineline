@@ -67,6 +67,8 @@ export interface Order {
   shipping_address: string;
   note: string;
   payment_method: PaymentMethod;
+  transfer_bill_url?: string | null;
+  transfer_bill_signed_url?: string | null;
   status: OrderStatus;
   subtotal: number;
   discount_amount?: number;

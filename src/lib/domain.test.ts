@@ -11,6 +11,7 @@ import {
   STANDARD_SHIPPING_FEE,
   validateCheckoutInput,
   validateProductFields,
+  validateTransferBillPath,
   validateVietnamesePhone,
 } from "./domain.ts";
 
@@ -136,6 +137,16 @@ test("product field validator catches bad numbers and URLs", () => {
     image_url: "https://example.com/wine.jpg",
   });
   assert.equal(Object.keys(ok).length, 0);
+});
+
+test("transfer bill path validator accepts storage paths and rejects arbitrary URLs", () => {
+  assert.equal(
+    validateTransferBillPath("bills/20261202/550e8400-e29b-41d4-a716-446655440000.jpg"),
+    null
+  );
+  assert.equal(validateTransferBillPath(null), null);
+  assert.ok(validateTransferBillPath("https://evil.example/bill.jpg"));
+  assert.ok(validateTransferBillPath("../secret.png"));
 });
 
 test("aggregateRevenue includes only completed orders grouped by day or month", () => {

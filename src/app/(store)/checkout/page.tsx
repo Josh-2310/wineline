@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useCart } from "@/components/CartProvider";
 import {
   formatVnd,
@@ -18,7 +18,11 @@ interface CreatedOrderResult {
   shipping_fee: number;
   total: number;
   payment_method: PaymentMethod;
+  has_bill: boolean;
 }
+
+const MAX_BILL_SIZE = 5 * 1024 * 1024;
+const ALLOWED_BILL_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export default function CheckoutPage() {
   const {
@@ -39,6 +43,9 @@ export default function CheckoutPage() {
   const [shippingAddress, setShippingAddress] = useState("");
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [billFile, setBillFile] = useState<File | null>(null);
+  const [billPreview, setBillPreview] = useState<string | null>(null);
+  const [billError, setBillError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,9 +55,44 @@ export default function CheckoutPage() {
   const bankAccount = process.env.NEXT_PUBLIC_BANK_ACCOUNT ?? "0123456789";
   const bankOwner = process.env.NEXT_PUBLIC_BANK_OWNER ?? "CONG TY TNHH WINELITE";
 
+  useEffect(() => {
+    return () => {
+      if (billPreview) URL.revokeObjectURL(billPreview);
+    };
+  }, [billPreview]);
+
+  function handleBillSelect(e: ChangeEvent<HTMLInputElement>) {
+    setBillError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_BILL_TYPES.includes(file.type)) {
+      setBillError("Chỉ chấp nhận ảnh định dạng JPG, PNG hoặc WebP.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_BILL_SIZE) {
+      setBillError("Ảnh bill vượt quá 5MB. Vui lòng chọn ảnh nhỏ hơn.");
+      e.target.value = "";
+      return;
+    }
+
+    if (billPreview) URL.revokeObjectURL(billPreview);
+    setBillFile(file);
+    setBillPreview(URL.createObjectURL(file));
+  }
+
+  function clearBill() {
+    if (billPreview) URL.revokeObjectURL(billPreview);
+    setBillFile(null);
+    setBillPreview(null);
+    setBillError(null);
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setBillError(null);
 
     const payload = {
       customer_name: customerName,
@@ -70,10 +112,32 @@ export default function CheckoutPage() {
 
     setSubmitting(true);
     try {
+      let transferBillPath: string | null = null;
+
+      if (paymentMethod === "bank_transfer" && billFile) {
+        const fd = new FormData();
+        fd.append("file", billFile);
+        const uploadRes = await fetch("/api/orders/upload-bill", {
+          method: "POST",
+          body: fd,
+        });
+        const uploadBody = await uploadRes.json();
+        if (!uploadRes.ok) {
+          setBillError(
+            uploadBody.error ?? "Không thể tải ảnh bill chuyển khoản."
+          );
+          return;
+        }
+        transferBillPath = uploadBody.path;
+      }
+
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          transfer_bill_url: transferBillPath,
+        }),
       });
 
       const body = await res.json();
@@ -90,7 +154,9 @@ export default function CheckoutPage() {
         shipping_fee: body.shipping_fee,
         total: body.total,
         payment_method: paymentMethod,
+        has_bill: Boolean(transferBillPath),
       });
+      clearBill();
       clearCart();
     } catch {
       setError("Lỗi kết nối máy chủ. Vui lòng thử lại.");
@@ -151,6 +217,11 @@ export default function CheckoutPage() {
               <p className="mt-1 font-medium text-stone-900">
                 Nội dung chuyển khoản: {confirmed.order_code}
               </p>
+              {confirmed.has_bill && (
+                <p className="mt-2 text-xs font-medium text-[#722F37]">
+                  ✓ Đã đính kèm ảnh bill chuyển khoản cho quản trị viên kiểm tra.
+                </p>
+              )}
             </div>
           )}
 
@@ -342,21 +413,78 @@ export default function CheckoutPage() {
                     Chuyển khoản ngân hàng
                   </p>
                   <p className="text-xs text-stone-500">
-                    Chuyển khoản kèm mã đơn hàng sau khi xác nhận đặt hàng.
+                    Chuyển khoản và đính kèm ảnh chụp bill để admin xác nhận nhanh.
                   </p>
                 </div>
               </label>
             </div>
 
             {paymentMethod === "bank_transfer" && (
-              <div className="mt-3 border border-stone-200 bg-stone-50 p-3.5 text-xs text-stone-600">
-                <p>
-                  {bankName} · STK: <strong className="tabular-nums">{bankAccount}</strong> ·{" "}
-                  {bankOwner}
-                </p>
-                <p className="mt-1">
-                  Mã đơn hàng dùng làm nội dung chuyển khoản sẽ hiển thị ngay sau bước xác nhận.
-                </p>
+              <div className="mt-4 space-y-4 border border-stone-200 bg-stone-50 p-4 text-xs text-stone-700">
+                <div>
+                  <p className="font-semibold text-stone-900">
+                    Thông tin tài khoản nhận chuyển khoản
+                  </p>
+                  <p className="mt-1">
+                    {bankName} · STK:{" "}
+                    <strong className="tabular-nums text-stone-900">
+                      {bankAccount}
+                    </strong>{" "}
+                    · {bankOwner}
+                  </p>
+                  <p className="mt-1 text-stone-500">
+                    Số tiền cần chuyển:{" "}
+                    <strong className="tabular-nums text-stone-900">
+                      {formatVnd(total)}
+                    </strong>{" "}
+                    (nội dung: SĐT người nhận).
+                  </p>
+                </div>
+
+                <div className="border-t border-stone-200 pt-3">
+                  <label
+                    htmlFor="transfer-bill-input"
+                    className="block font-medium text-stone-900"
+                  >
+                    Tải ảnh bill chuyển khoản (JPG, PNG, WebP · tối đa 5MB)
+                  </label>
+                  <input
+                    id="transfer-bill-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleBillSelect}
+                    className="mt-2 block w-full text-xs text-stone-600 file:mr-3 file:cursor-pointer file:border file:border-stone-300 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-stone-800 hover:file:bg-stone-100"
+                  />
+
+                  {billError && (
+                    <p className="mt-1.5 text-xs text-red-700">{billError}</p>
+                  )}
+
+                  {billPreview && billFile && (
+                    <div className="mt-3 flex items-start gap-3 border border-stone-200 bg-white p-3">
+                      <img
+                        src={billPreview}
+                        alt="Xem trước ảnh bill chuyển khoản"
+                        className="h-24 w-24 shrink-0 border border-stone-200 bg-white object-contain"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-stone-900">
+                          {billFile.name}
+                        </p>
+                        <p className="mt-0.5 text-stone-500 tabular-nums">
+                          {(billFile.size / 1024).toFixed(0)} KB
+                        </p>
+                        <button
+                          type="button"
+                          onClick={clearBill}
+                          className="btn-secondary mt-2 px-2.5 py-1 text-xs"
+                        >
+                          Xóa ảnh bill
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -416,7 +544,7 @@ export default function CheckoutPage() {
             disabled={submitting}
             className="btn-primary mt-5 w-full py-2.5 text-sm font-medium disabled:opacity-60"
           >
-            {submitting ? "Đang xác nhận..." : "Xác nhận đặt hàng"}
+            {submitting ? "Đang xử lý..." : "Xác nhận đặt hàng"}
           </button>
           <p className="mt-3 text-xs text-stone-500">
             Người nhận cần từ đủ 18 tuổi khi nhận hàng.

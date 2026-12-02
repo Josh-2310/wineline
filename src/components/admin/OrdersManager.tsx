@@ -126,7 +126,12 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
                         {formatVnd(order.total)}
                       </td>
                       <td className="px-4 py-3 text-xs text-stone-700">
-                        {ORDER_STATUS_LABELS[order.status]}
+                        <div>{ORDER_STATUS_LABELS[order.status]}</div>
+                        {order.transfer_bill_url && (
+                          <div className="mt-0.5 text-[11px] font-medium text-[#722F37]">
+                            Có ảnh bill
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -234,6 +239,42 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
                   </div>
                 </div>
               </div>
+
+              {selectedOrder.payment_method === "bank_transfer" && (
+                <div className="mt-4 border-t border-stone-200 pt-4">
+                  <p className="text-xs font-medium text-stone-500">
+                    Ảnh bill chuyển khoản
+                  </p>
+                  {selectedOrder.transfer_bill_signed_url ? (
+                    <div className="mt-2 space-y-2">
+                      <a
+                        href={selectedOrder.transfer_bill_signed_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block border border-stone-200 bg-white p-2 hover:border-stone-400"
+                      >
+                        <img
+                          src={selectedOrder.transfer_bill_signed_url}
+                          alt={`Bill chuyển khoản đơn ${selectedOrder.order_code}`}
+                          className="max-h-60 w-full object-contain"
+                        />
+                      </a>
+                      <a
+                        href={selectedOrder.transfer_bill_signed_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn-secondary inline-block px-3 py-1.5 text-xs font-medium"
+                      >
+                        Mở ảnh bill kích thước đầy đủ ↗
+                      </a>
+                    </div>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-stone-500">
+                      Khách hàng chưa tải lên ảnh bill cho đơn chuyển khoản này.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {ALLOWED_STATUS_TRANSITIONS[selectedOrder.status].length > 0 && (
                 <div className="mt-5 border-t border-stone-200 pt-4">

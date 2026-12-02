@@ -166,18 +166,35 @@ export function validateHttpUrl(raw: string): string | null {
   }
 }
 
+export function validateTransferBillPath(raw?: string | null): string | null {
+  if (!raw) return null;
+  const val = raw.trim();
+  if (!val) return null;
+  if (!/^bills\/\d{8}\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(val)) {
+    return "Đường dẫn ảnh bill chuyển khoản không hợp lệ.";
+  }
+  return null;
+}
+
 export interface CheckoutInput {
   customer_name: string;
   customer_phone: string;
   shipping_address: string;
   note?: string;
   payment_method: PaymentMethod;
+  transfer_bill_url?: string | null;
   items: Array<{ product_id: string; quantity: number }>;
 }
 
 export type CheckoutFieldErrors = Partial<
   Record<
-    "customer_name" | "customer_phone" | "shipping_address" | "note" | "payment_method" | "items",
+    | "customer_name"
+    | "customer_phone"
+    | "shipping_address"
+    | "note"
+    | "payment_method"
+    | "transfer_bill_url"
+    | "items",
     string
   >
 >;
@@ -211,6 +228,9 @@ export function validateCheckoutFields(
   if (input.payment_method !== "cod" && input.payment_method !== "bank_transfer") {
     errors.payment_method = "Phương thức thanh toán không hợp lệ.";
   }
+
+  const billErr = validateTransferBillPath(input.transfer_bill_url);
+  if (billErr) errors.transfer_bill_url = billErr;
 
   if (!Array.isArray(input.items) || input.items.length === 0) {
     errors.items = "Giỏ hàng đang trống.";

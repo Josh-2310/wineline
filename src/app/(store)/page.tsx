@@ -23,7 +23,7 @@ export default async function HomePage() {
   return (
     <div>
       {/* Hero Poster */}
-      <section className="relative overflow-hidden border-b border-rule bg-paper text-ink">
+      <section className="relative overflow-hidden border-b border-rule bg-ink text-accent-ink">
         <Image
           src={HERO_IMAGE_URL}
           alt="Wineline, hầm rượu vang và rượu mạnh"
@@ -35,14 +35,14 @@ export default async function HomePage() {
           className="object-cover object-center"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-t from-paper via-scrim-mid to-transparent"
+          className="absolute inset-0 bg-gradient-to-t from-scrim via-scrim-mid to-transparent"
           aria-hidden="true"
         />
 
         <div className="container relative z-[var(--z-raised)] flex min-h-[calc(94dvh-73px)] flex-col justify-end pb-16 pt-24 lg:pb-20">
           <div className="max-w-2xl">
-            <h1 className="text-ink">Giữ trọn vị rượu từ hầm lạnh.</h1>
-            <p className="lead mt-5 text-ink-2">
+            <h1 className="text-accent-ink">Giữ trọn vị rượu từ hầm lạnh.</h1>
+            <p className="lead mt-5 text-accent-ink/90">
               Vang đỏ, vang trắng, whisky và gin ghi rõ vùng trồng.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">

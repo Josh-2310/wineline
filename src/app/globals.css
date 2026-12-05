@@ -1,6 +1,6 @@
-/* Hallmark · shape: Catalogue · genre: atmospheric · theme: Spore (deal 1/3, seed dark-luxury-wine-cellar-ecde·00d996dc·2026-12-05·r0) · draw: a8d6d3 · redesign: full
- * hero: Poster (/) · nav: edge-aligned · footer: colophon block · job: buy · imagery: photographs, user 1 (/images/hero-banner.jpg) · signature: full-bleed cellar photograph over ruled shelf rows with prices in oyster pink · spore: cellar
- * axes: dark/roman-serif/warm · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · shape: Catalogue · genre: editorial · theme: custom (light ivory, sharp 0px corners, Bordeaux accent, Newsreader + Be Vietnam Pro) · redesign: full
+ * hero: Poster (/) · nav: edge-aligned · footer: colophon block · job: buy · imagery: photographs, user 1 (/images/hero-banner.jpg) · signature: full-bleed cellar photograph over ruled shelf rows with prices in Bordeaux
+ * axes: light/roman-serif/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V5 · weakest: E, Vietnamese diacritics break in Young Serif and Instrument Sans; paired Fraunces SOFT with Be Vietnam Pro and kept KineticBravely solely on the wordmark */
 /* Hallmark · hero-review: in-thread · ship · 1 finding · 1 resolved (lightened double scrim so the cellar photograph carries the upper frame) */
 /* Hallmark · finish-review: in-thread · fix · 4 findings · 4 resolved · gap: none */
@@ -46,11 +46,13 @@
 
 .well {
   background-color: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
   border-radius: var(--radius-card);
 }
 
 .well-lifted {
   background-color: var(--color-paper-3);
+  border: 1px solid var(--color-rule);
   border-radius: var(--radius-card);
 }
 

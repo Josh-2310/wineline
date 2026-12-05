@@ -1,12 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Pagination } from "@/components/Pagination";
+import { useProgressiveList } from "@/components/useProgressiveList";
 import {
   formatVnd,
   MEMBERSHIP_CONFIG,
   type MembershipTier,
 } from "@/lib/domain";
 import type { Profile } from "@/types";
+
+const PAGE_SIZE = 10;
 
 export interface CustomerRow extends Profile {
   orderCount: number;
@@ -15,16 +19,37 @@ export interface CustomerRow extends Profile {
 
 export function CustomersManager({
   initialCustomers,
+  initialTotal,
 }: {
   initialCustomers: CustomerRow[];
+  initialTotal: number;
 }) {
-  const [customers, setCustomers] = useState<CustomerRow[]>(initialCustomers);
   const [search, setSearch] = useState("");
   const [tierFilter, setTierFilter] = useState<"all" | MembershipTier>("all");
+  const [page, setPage] = useState(1);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const visible = useMemo(() => {
+  const hasFilter = tierFilter !== "all" || Boolean(search.trim());
+
+  const {
+    loadedItems: customers,
+    allLoaded,
+    backgroundLoading,
+    totalCount,
+    ensureRangeLoaded,
+    isRangeReady,
+    getUnfilteredSlice,
+    updateItem,
+  } = useProgressiveList<CustomerRow>({
+    initialItems: initialCustomers,
+    totalCount: initialTotal,
+    batchSize: PAGE_SIZE,
+    fetchUrl: "/api/admin/customers",
+    urgent: hasFilter,
+  });
+
+  const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return customers.filter((c) => {
       if (tierFilter !== "all" && c.membership_tier !== tierFilter) return false;
@@ -40,6 +65,26 @@ export function CustomersManager({
     });
   }, [customers, search, tierFilter]);
 
+  const effectiveTotal = hasFilter ? filteredCustomers.length : totalCount;
+  const totalPages = Math.max(1, Math.ceil(effectiveTotal / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const endIdx = startIdx + PAGE_SIZE;
+
+  useEffect(() => {
+    if (!hasFilter) {
+      ensureRangeLoaded(startIdx, endIdx);
+    }
+  }, [hasFilter, startIdx, endIdx, ensureRangeLoaded]);
+
+  const pageReady = hasFilter
+    ? allLoaded || filteredCustomers.length > 0
+    : isRangeReady(startIdx, endIdx);
+
+  const pageCustomers = hasFilter
+    ? filteredCustomers.slice(startIdx, endIdx)
+    : getUnfilteredSlice(startIdx, endIdx);
+
   async function handleTierChange(userId: string, nextTier: MembershipTier) {
     setError(null);
     setUpdatingId(userId);
@@ -54,11 +99,7 @@ export function CustomersManager({
         setError(body.error ?? "Không thể cập nhật hạng thành viên.");
         return;
       }
-      setCustomers((prev) =>
-        prev.map((c) =>
-          c.id === userId ? { ...c, membership_tier: nextTier } : c
-        )
-      );
+      updateItem(userId, (c) => ({ ...c, membership_tier: nextTier }));
     } catch {
       setError("Lỗi kết nối máy chủ.");
     } finally {
@@ -74,7 +115,10 @@ export function CustomersManager({
             <button
               key={key}
               type="button"
-              onClick={() => setTierFilter(key)}
+              onClick={() => {
+                setTierFilter(key);
+                setPage(1);
+              }}
               className={`border px-3 py-1.5 text-xs font-medium ${
                 tierFilter === key
                   ? "border-[#722F37] bg-[#722F37] text-white"
@@ -90,7 +134,10 @@ export function CustomersManager({
           type="search"
           maxLength={60}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Tìm tên, @username hoặc email..."
           className="w-64 border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
         />
@@ -114,7 +161,15 @@ export function CustomersManager({
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
-            {visible.length === 0 ? (
+            {!pageReady ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i}>
+                  <td colSpan={5} className="px-4 py-3">
+                    <div className="skeleton h-9 w-full" />
+                  </td>
+                </tr>
+              ))
+            ) : pageCustomers.length === 0 ? (
               <tr>
                 <td
                   colSpan={5}
@@ -124,7 +179,7 @@ export function CustomersManager({
                 </td>
               </tr>
             ) : (
-              visible.map((customer) => (
+              pageCustomers.map((customer) => (
                 <tr key={customer.id} className="hover:bg-stone-50">
                   <td className="px-4 py-3">
                     <p className="font-medium text-stone-900">
@@ -174,6 +229,15 @@ export function CustomersManager({
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={safePage}
+        totalItems={effectiveTotal}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+        backgroundLoading={backgroundLoading}
+        itemLabel="khách hàng"
+      />
     </div>
   );
 }

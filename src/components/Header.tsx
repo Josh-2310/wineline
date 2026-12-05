@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { useCart } from "./CartProvider";
 
 const NAV_LINKS = [
@@ -17,10 +17,26 @@ const NAV_LINKS = [
 
 function HeaderInner() {
   const pathname = usePathname();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const activeCategory = searchParams.get("category") ?? "";
   const { count, ready, user } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Chỉ tải trang hiện tại trước; sau đó tải ngầm các mục điều hướng theo thứ tự
+  useEffect(() => {
+    const targets = ["/", "/menu", "/support", "/cart"].filter(
+      (href) => href !== pathname
+    );
+    const timers = targets.map((href, idx) =>
+      setTimeout(() => {
+        router.prefetch(href);
+      }, 900 + idx * 300)
+    );
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, [pathname, router]);
 
   const iconBtnClass =
     "relative inline-flex h-9 w-9 items-center justify-center border border-stone-200 bg-white text-stone-700 hover:-translate-y-0.5 hover:border-[#722F37]/60 hover:bg-stone-50 hover:text-[#722F37] hover:shadow-xs active:scale-95";
@@ -48,6 +64,7 @@ function HeaderInner() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   className={`nav-link whitespace-nowrap py-0.5 text-sm ${
                     active
                       ? "nav-link-active font-medium text-[#722F37]"

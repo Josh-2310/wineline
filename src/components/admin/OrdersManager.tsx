@@ -1,14 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Pagination } from "@/components/Pagination";
+import { useProgressiveList } from "@/components/useProgressiveList";
 import {
   ALLOWED_STATUS_TRANSITIONS,
   formatVnd,
-  INPUT_LIMITS,
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
 } from "@/lib/domain";
 import type { Order, OrderStatus, PaymentMethod } from "@/types";
+
+const PAGE_SIZE = 10;
 
 const FILTER_OPTIONS: Array<{ value: "all" | OrderStatus; label: string }> = [
   { value: "all", label: "Tất cả" },
@@ -19,18 +22,48 @@ const FILTER_OPTIONS: Array<{ value: "all" | OrderStatus; label: string }> = [
   { value: "cancelled", label: "Đã hủy" },
 ];
 
-export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+export function OrdersManager({
+  initialOrders,
+  initialTotal,
+  initialStatusCounts,
+}: {
+  initialOrders: Order[];
+  initialTotal: number;
+  initialStatusCounts: Record<OrderStatus, number>;
+}) {
+  const [statusCounts, setStatusCounts] =
+    useState<Record<OrderStatus, number>>(initialStatusCounts);
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [paymentFilter, setPaymentFilter] = useState<"all" | PaymentMethod>("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(
     initialOrders[0]?.id ?? null
   );
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const visibleOrders = useMemo(() => {
+  const hasFilter =
+    filter !== "all" || paymentFilter !== "all" || Boolean(search.trim());
+
+  const {
+    loadedItems: orders,
+    allLoaded,
+    backgroundLoading,
+    totalCount,
+    ensureRangeLoaded,
+    isRangeReady,
+    getUnfilteredSlice,
+    updateItem,
+  } = useProgressiveList<Order>({
+    initialItems: initialOrders,
+    totalCount: initialTotal,
+    batchSize: PAGE_SIZE,
+    fetchUrl: "/api/admin/orders",
+    urgent: hasFilter,
+  });
+
+  const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
       if (filter !== "all" && o.status !== filter) return false;
@@ -49,12 +82,33 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
     });
   }, [orders, filter, paymentFilter, search]);
 
+  const effectiveTotal = hasFilter ? filteredOrders.length : totalCount;
+  const totalPages = Math.max(1, Math.ceil(effectiveTotal / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const endIdx = startIdx + PAGE_SIZE;
+
+  useEffect(() => {
+    if (!hasFilter) {
+      ensureRangeLoaded(startIdx, endIdx);
+    }
+  }, [hasFilter, startIdx, endIdx, ensureRangeLoaded]);
+
+  const pageReady = hasFilter
+    ? allLoaded || filteredOrders.length > 0
+    : isRangeReady(startIdx, endIdx);
+
+  const pageOrders = hasFilter
+    ? filteredOrders.slice(startIdx, endIdx)
+    : getUnfilteredSlice(startIdx, endIdx);
+
   const selectedOrder =
-    visibleOrders.find((o) => o.id === selectedId) ?? visibleOrders[0] ?? null;
+    orders.find((o) => o.id === selectedId) ?? pageOrders[0] ?? null;
 
   async function handleStatusChange(orderId: string, nextStatus: OrderStatus) {
     setError(null);
     setUpdatingId(orderId);
+    const prevStatus = orders.find((o) => o.id === orderId)?.status;
     try {
       const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: "PATCH",
@@ -66,9 +120,14 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
         setError(body.error ?? "Không thể cập nhật trạng thái đơn.");
         return;
       }
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
-      );
+      updateItem(orderId, (o) => ({ ...o, status: nextStatus }));
+      if (prevStatus && prevStatus !== nextStatus) {
+        setStatusCounts((prev) => ({
+          ...prev,
+          [prevStatus]: Math.max(0, prev[prevStatus] - 1),
+          [nextStatus]: prev[nextStatus] + 1,
+        }));
+      }
     } catch {
       setError("Lỗi kết nối máy chủ.");
     } finally {
@@ -83,17 +142,23 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
           {FILTER_OPTIONS.map((opt) => {
             const count =
               opt.value === "all"
-                ? orders.length
-                : orders.filter((o) => o.status === opt.value).length;
+                ? totalCount
+                : allLoaded
+                  ? orders.filter((o) => o.status === opt.value).length
+                  : statusCounts[opt.value];
             return (
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => setFilter(opt.value)}
-                className={`border px-3 py-1.5 text-xs font-medium ${filter === opt.value
+                onClick={() => {
+                  setFilter(opt.value);
+                  setPage(1);
+                }}
+                className={`border px-3 py-1.5 text-xs font-medium ${
+                  filter === opt.value
                     ? "border-[#722F37] bg-[#722F37] text-white"
                     : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
-                  }`}
+                }`}
               >
                 {opt.label} ({count})
               </button>
@@ -106,16 +171,20 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
             type="search"
             maxLength={60}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Tìm mã đơn, tên hoặc SĐT..."
             className="w-56 border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
           />
           <select
             aria-label="Lọc theo phương thức thanh toán"
             value={paymentFilter}
-            onChange={(e) =>
-              setPaymentFilter(e.target.value as "all" | PaymentMethod)
-            }
+            onChange={(e) => {
+              setPaymentFilter(e.target.value as "all" | PaymentMethod);
+              setPage(1);
+            }}
             className="border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
           >
             <option value="all">Mọi thanh toán</option>
@@ -131,60 +200,80 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
         </p>
       )}
 
-      {visibleOrders.length === 0 ? (
+      {pageReady && effectiveTotal === 0 ? (
         <div className="border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
           Không tìm thấy đơn hàng nào phù hợp.
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-5">
-          <div className="overflow-x-auto border border-stone-200 bg-white lg:col-span-3">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Mã đơn</th>
-                  <th className="px-4 py-3 font-medium">Khách hàng</th>
-                  <th className="px-4 py-3 font-medium">Tổng tiền</th>
-                  <th className="px-4 py-3 font-medium">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {visibleOrders.map((order) => {
-                  const isSelected = selectedOrder?.id === order.id;
-                  return (
-                    <tr
-                      key={order.id}
-                      onClick={() => setSelectedId(order.id)}
-                      className={`cursor-pointer ${isSelected ? "bg-stone-100" : "hover:bg-stone-50"
-                        }`}
-                    >
-                      <td className="px-4 py-3 font-medium text-stone-900 tabular-nums">
-                        {order.order_code}
-                        <div className="text-xs font-normal text-stone-500">
-                          {new Date(order.created_at).toLocaleString("vi-VN")}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-stone-700">
-                        <div>{order.customer_name}</div>
-                        <div className="text-xs text-stone-500 tabular-nums">
-                          {order.customer_phone}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 font-medium tabular-nums">
-                        {formatVnd(order.total)}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-stone-700">
-                        <div>{ORDER_STATUS_LABELS[order.status]}</div>
-                        {order.transfer_bill_url && (
-                          <div className="mt-0.5 text-[11px] font-medium text-[#722F37]">
-                            Có ảnh bill
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="space-y-4 lg:col-span-3">
+            <div className="overflow-x-auto border border-stone-200 bg-white">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Mã đơn</th>
+                    <th className="px-4 py-3 font-medium">Khách hàng</th>
+                    <th className="px-4 py-3 font-medium">Tổng tiền</th>
+                    <th className="px-4 py-3 font-medium">Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {!pageReady
+                    ? Array.from({ length: 5 }).map((_, i) => (
+                        <tr key={i}>
+                          <td colSpan={4} className="px-4 py-3">
+                            <div className="skeleton h-10 w-full" />
+                          </td>
+                        </tr>
+                      ))
+                    : pageOrders.map((order) => {
+                        const isSelected = selectedOrder?.id === order.id;
+                        return (
+                          <tr
+                            key={order.id}
+                            onClick={() => setSelectedId(order.id)}
+                            className={`cursor-pointer ${
+                              isSelected ? "bg-stone-100" : "hover:bg-stone-50"
+                            }`}
+                          >
+                            <td className="px-4 py-3 font-medium text-stone-900 tabular-nums">
+                              {order.order_code}
+                              <div className="text-xs font-normal text-stone-500">
+                                {new Date(order.created_at).toLocaleString("vi-VN")}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-stone-700">
+                              <div>{order.customer_name}</div>
+                              <div className="text-xs text-stone-500 tabular-nums">
+                                {order.customer_phone}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 font-medium tabular-nums">
+                              {formatVnd(order.total)}
+                            </td>
+                            <td className="px-4 py-3 text-xs text-stone-700">
+                              <div>{ORDER_STATUS_LABELS[order.status]}</div>
+                              {order.transfer_bill_url && (
+                                <div className="mt-0.5 text-[11px] font-medium text-[#722F37]">
+                                  Có ảnh bill
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination
+              page={safePage}
+              totalItems={effectiveTotal}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+              backgroundLoading={backgroundLoading}
+              itemLabel="đơn hàng"
+            />
           </div>
 
           {selectedOrder && (

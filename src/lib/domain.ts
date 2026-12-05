@@ -502,3 +502,40 @@ export function aggregateRevenue(
 
   return Array.from(map.values()).sort((a, b) => b.period.localeCompare(a.period));
 }
+
+export function parsePaginationParams(
+  offsetRaw: string | null | undefined,
+  limitRaw: string | null | undefined,
+  defaultLimit = 10,
+  maxLimit = 50
+): { offset: number; limit: number } {
+  const parsedOffset = Number(offsetRaw ?? 0);
+  const parsedLimit = Number(limitRaw ?? defaultLimit);
+  const offset =
+    Number.isInteger(parsedOffset) && parsedOffset >= 0 ? parsedOffset : 0;
+  const limit =
+    Number.isInteger(parsedLimit) && parsedLimit >= 1
+      ? Math.min(parsedLimit, maxLimit)
+      : defaultLimit;
+  return { offset, limit };
+}
+
+export function buildPageNumbers(
+  currentPage: number,
+  totalPages: number
+): Array<number | "ellipsis"> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages: Array<number | "ellipsis"> = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  if (start > 2) pages.push("ellipsis");
+  for (let p = start; p <= end; p++) {
+    pages.push(p);
+  }
+  if (end < totalPages - 1) pages.push("ellipsis");
+  pages.push(totalPages);
+  return pages;
+}

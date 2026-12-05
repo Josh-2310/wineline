@@ -1,11 +1,29 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import {
   isValidUuid,
+  parsePaginationParams,
   slugify,
   validateProductFields,
 } from "@/lib/domain";
+import { ADMIN_PAGE_SIZE, getAdminProductsSlice } from "@/lib/admin-data";
 import { createServerSupabase, getAdminUser } from "@/lib/supabase/server";
 import { revalidateCatalog } from "@/lib/data";
+
+export async function GET(request: NextRequest) {
+  const admin = await getAdminUser();
+  if (!admin) {
+    return NextResponse.json({ error: "Không có quyền truy cập." }, { status: 403 });
+  }
+  const { searchParams } = request.nextUrl;
+  const { offset, limit } = parsePaginationParams(
+    searchParams.get("offset"),
+    searchParams.get("limit"),
+    ADMIN_PAGE_SIZE,
+    50
+  );
+  const result = await getAdminProductsSlice(offset, limit);
+  return NextResponse.json(result);
+}
 
 export async function POST(request: Request) {
   const admin = await getAdminUser();

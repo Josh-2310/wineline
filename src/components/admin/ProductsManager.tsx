@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Pagination } from "@/components/Pagination";
+import { useProgressiveList } from "@/components/useProgressiveList";
 import {
   formatVnd,
   INPUT_LIMITS,
@@ -8,6 +10,8 @@ import {
   type ProductFieldErrors,
 } from "@/lib/domain";
 import type { Category, Product } from "@/types";
+
+const PAGE_SIZE = 10;
 
 interface ProductFormState {
   id: string | null;
@@ -45,20 +49,43 @@ function emptyForm(defaultCategoryId: string): ProductFormState {
 
 export function ProductsManager({
   initialProducts,
+  initialTotal,
   categories,
 }: {
   initialProducts: Product[];
+  initialTotal: number;
   categories: Category[];
 }) {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<ProductFormState | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ProductFieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const visibleProducts = useMemo(() => {
+  const hasFilter = Boolean(search.trim() || categoryFilter);
+
+  const {
+    loadedItems: products,
+    allLoaded,
+    backgroundLoading,
+    totalCount,
+    ensureRangeLoaded,
+    isRangeReady,
+    getUnfilteredSlice,
+    prependItem,
+    updateItem,
+    removeItem,
+  } = useProgressiveList<Product>({
+    initialItems: initialProducts,
+    totalCount: initialTotal,
+    batchSize: PAGE_SIZE,
+    fetchUrl: "/api/admin/products",
+    urgent: hasFilter,
+  });
+
+  const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
       if (categoryFilter && p.category_id !== categoryFilter) return false;
@@ -72,6 +99,26 @@ export function ProductsManager({
       return true;
     });
   }, [products, search, categoryFilter]);
+
+  const effectiveTotal = hasFilter ? filteredProducts.length : totalCount;
+  const totalPages = Math.max(1, Math.ceil(effectiveTotal / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const endIdx = startIdx + PAGE_SIZE;
+
+  useEffect(() => {
+    if (!hasFilter) {
+      ensureRangeLoaded(startIdx, endIdx);
+    }
+  }, [hasFilter, startIdx, endIdx, ensureRangeLoaded]);
+
+  const pageReady = hasFilter
+    ? allLoaded || filteredProducts.length > 0
+    : isRangeReady(startIdx, endIdx);
+
+  const pageProducts = hasFilter
+    ? filteredProducts.slice(startIdx, endIdx)
+    : getUnfilteredSlice(startIdx, endIdx);
 
   function openCreate() {
     setError(null);
@@ -142,11 +189,15 @@ export function ProductsManager({
         return;
       }
 
-      const saved = body.product as Product;
+      const saved = {
+        ...(body.product as Product),
+        abv: Number((body.product as Product).abv),
+      };
       if (editing.id) {
-        setProducts((prev) => prev.map((p) => (p.id === saved.id ? saved : p)));
+        updateItem(saved.id, () => saved);
       } else {
-        setProducts((prev) => [saved, ...prev]);
+        prependItem(saved);
+        setPage(1);
       }
       setEditing(null);
       setFieldErrors({});
@@ -171,9 +222,11 @@ export function ProductsManager({
       setError(body.error ?? "Không thể cập nhật tồn kho.");
       return;
     }
-    setProducts((prev) =>
-      prev.map((p) => (p.id === product.id ? (body.product as Product) : p))
-    );
+    const updated = {
+      ...(body.product as Product),
+      abv: Number((body.product as Product).abv),
+    };
+    updateItem(product.id, () => updated);
   }
 
   async function handleToggleActive(product: Product) {
@@ -188,9 +241,11 @@ export function ProductsManager({
       setError(body.error ?? "Không thể đổi trạng thái hiển thị.");
       return;
     }
-    setProducts((prev) =>
-      prev.map((p) => (p.id === product.id ? (body.product as Product) : p))
-    );
+    const updated = {
+      ...(body.product as Product),
+      abv: Number((body.product as Product).abv),
+    };
+    updateItem(product.id, () => updated);
   }
 
   async function handleDelete(product: Product) {
@@ -204,7 +259,7 @@ export function ProductsManager({
       setError(body.error ?? "Không thể xóa sản phẩm.");
       return;
     }
-    setProducts((prev) => prev.filter((p) => p.id !== product.id));
+    removeItem(product.id);
   }
 
   const inputClass = (hasErr?: string) =>
@@ -220,14 +275,20 @@ export function ProductsManager({
             type="search"
             maxLength={INPUT_LIMITS.searchMax}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Tìm tên rượu hoặc xuất xứ..."
             className="w-56 border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
           />
           <select
             aria-label="Lọc theo danh mục"
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value);
+              setPage(1);
+            }}
             className="border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
           >
             <option value="">Tất cả loại rượu</option>
@@ -238,7 +299,7 @@ export function ProductsManager({
             ))}
           </select>
           <span className="text-xs text-stone-500 tabular-nums">
-            ({visibleProducts.length}/{products.length})
+            ({effectiveTotal}/{totalCount})
           </span>
         </div>
 
@@ -561,80 +622,108 @@ export function ProductsManager({
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
-            {visibleProducts.map((product) => (
-              <tr key={product.id} className="hover:bg-stone-50">
-                <td className="px-4 py-3">
-                  <p className="font-medium text-stone-900">{product.name}</p>
-                  <p className="text-xs text-stone-500 tabular-nums">
-                    {product.origin} · {product.volume_ml}ml · {product.abv}% ABV
-                  </p>
-                </td>
-                <td className="px-4 py-3 text-xs text-stone-600">
-                  {product.category?.name ?? "—"}
-                </td>
-                <td className="px-4 py-3 font-medium tabular-nums">
-                  {formatVnd(product.price)}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleQuickStock(product, -1)}
-                      disabled={product.stock <= 0}
-                      aria-label="Giảm 1 tồn kho"
-                      className="h-6 w-6 border border-stone-300 bg-white text-xs hover:bg-stone-100 disabled:text-stone-300"
-                    >
-                      −
-                    </button>
-                    <span className="w-8 text-center text-xs font-medium tabular-nums">
-                      {product.stock}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickStock(product, 1)}
-                      aria-label="Tăng 1 tồn kho"
-                      className="h-6 w-6 border border-stone-300 bg-white text-xs hover:bg-stone-100"
-                    >
-                      +
-                    </button>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleActive(product)}
-                    className={`border px-2.5 py-1 ${
-                      product.is_active
-                        ? "border-stone-300 text-stone-800 hover:bg-stone-100"
-                        : "border-stone-200 bg-stone-100 text-stone-500"
-                    }`}
-                  >
-                    {product.is_active ? "Đang hiện" : "Đang ẩn"}
-                  </button>
-                </td>
-                <td className="px-4 py-3 text-right text-xs">
-                  <div className="inline-flex gap-3">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(product)}
-                      className="font-medium text-stone-700 hover:text-[#722F37]"
-                    >
-                      Sửa
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(product)}
-                      className="text-stone-500 hover:text-red-700"
-                    >
-                      Xóa
-                    </button>
-                  </div>
+            {!pageReady ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i}>
+                  <td colSpan={6} className="px-4 py-3">
+                    <div className="skeleton h-9 w-full" />
+                  </td>
+                </tr>
+              ))
+            ) : pageProducts.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="px-4 py-8 text-center text-xs text-stone-500"
+                >
+                  Không tìm thấy sản phẩm nào phù hợp.
                 </td>
               </tr>
-            ))}
+            ) : (
+              pageProducts.map((product) => (
+                <tr key={product.id} className="hover:bg-stone-50">
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-stone-900">{product.name}</p>
+                    <p className="text-xs text-stone-500 tabular-nums">
+                      {product.origin} · {product.volume_ml}ml · {product.abv}% ABV
+                    </p>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-stone-600">
+                    {product.category?.name ?? "—"}
+                  </td>
+                  <td className="px-4 py-3 font-medium tabular-nums">
+                    {formatVnd(product.price)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleQuickStock(product, -1)}
+                        disabled={product.stock <= 0}
+                        aria-label="Giảm 1 tồn kho"
+                        className="h-6 w-6 border border-stone-300 bg-white text-xs hover:bg-stone-100 disabled:text-stone-300"
+                      >
+                        −
+                      </button>
+                      <span className="w-8 text-center text-xs font-medium tabular-nums">
+                        {product.stock}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickStock(product, 1)}
+                        aria-label="Tăng 1 tồn kho"
+                        className="h-6 w-6 border border-stone-300 bg-white text-xs hover:bg-stone-100"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(product)}
+                      className={`border px-2.5 py-1 ${
+                        product.is_active
+                          ? "border-stone-300 text-stone-800 hover:bg-stone-100"
+                          : "border-stone-200 bg-stone-100 text-stone-500"
+                      }`}
+                    >
+                      {product.is_active ? "Đang hiện" : "Đang ẩn"}
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 text-right text-xs">
+                    <div className="inline-flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(product)}
+                        className="font-medium text-stone-700 hover:text-[#722F37]"
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(product)}
+                        className="text-stone-500 hover:text-red-700"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={safePage}
+        totalItems={effectiveTotal}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+        backgroundLoading={backgroundLoading}
+        itemLabel="sản phẩm"
+      />
     </div>
   );
 }

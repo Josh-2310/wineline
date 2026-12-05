@@ -1,9 +1,5 @@
-import {
-  CustomersManager,
-  type CustomerRow,
-} from "@/components/admin/CustomersManager";
-import { createServiceSupabase } from "@/lib/supabase/server";
-import type { Order, Profile } from "@/types";
+import { CustomersManager } from "@/components/admin/CustomersManager";
+import { ADMIN_PAGE_SIZE, getAdminCustomersSlice } from "@/lib/admin-data";
 
 export const dynamic = "force-dynamic";
 
@@ -16,39 +12,7 @@ export default async function AdminCustomersPage() {
     );
   }
 
-  const service = createServiceSupabase();
-  const [{ data: profilesData }, { data: ordersData }] = await Promise.all([
-    service
-      .from("profiles")
-      .select("id, email, username, full_name, role, membership_tier, created_at")
-      .order("created_at", { ascending: false }),
-    service
-      .from("orders")
-      .select("user_id, total, status")
-      .eq("status", "completed"),
-  ]);
-
-  const statsMap = new Map<string, { count: number; spent: number }>();
-  for (const o of (ordersData ?? []) as Array<
-    Pick<Order, "user_id" | "total" | "status">
-  >) {
-    if (!o.user_id) continue;
-    const prev = statsMap.get(o.user_id) ?? { count: 0, spent: 0 };
-    prev.count += 1;
-    prev.spent += o.total;
-    statsMap.set(o.user_id, prev);
-  }
-
-  const customers: CustomerRow[] = ((profilesData ?? []) as Profile[]).map(
-    (p) => {
-      const stats = statsMap.get(p.id) ?? { count: 0, spent: 0 };
-      return {
-        ...p,
-        orderCount: stats.count,
-        totalSpent: stats.spent,
-      };
-    }
-  );
+  const firstSlice = await getAdminCustomersSlice(0, ADMIN_PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -61,7 +25,10 @@ export default async function AdminCustomersPage() {
         </p>
       </div>
 
-      <CustomersManager initialCustomers={customers} />
+      <CustomersManager
+        initialCustomers={firstSlice.items}
+        initialTotal={firstSlice.total}
+      />
     </div>
   );
 }

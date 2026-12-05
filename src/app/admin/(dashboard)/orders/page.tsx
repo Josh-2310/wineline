@@ -1,51 +1,17 @@
 import { OrdersManager } from "@/components/admin/OrdersManager";
 import {
-  createServerSupabase,
-  createServiceSupabase,
-} from "@/lib/supabase/server";
-import type { Order } from "@/types";
+  ADMIN_PAGE_SIZE,
+  getAdminOrdersSlice,
+  getAdminOrderStatusCounts,
+} from "@/lib/admin-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOrdersPage() {
-  const supabase = await createServerSupabase();
-  const { data } = await supabase
-    .from("orders")
-    .select("*, items:order_items(*)")
-    .order("created_at", { ascending: false });
-
-  const rawOrders = (data ?? []) as Order[];
-
-  // Ký URL hàng loạt (1 request duy nhất) cho ảnh bill lưu trong bucket riêng tư transfer-bills
-  const billPaths = Array.from(
-    new Set(
-      rawOrders
-        .map((o) => o.transfer_bill_url)
-        .filter((p): p is string => Boolean(p))
-    )
-  );
-  let orders = rawOrders;
-
-  if (billPaths.length > 0 && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    const service = createServiceSupabase();
-    const { data: signedList } = await service.storage
-      .from("transfer-bills")
-      .createSignedUrls(billPaths, 3600);
-
-    const signedMap = new Map<string, string>();
-    for (const item of signedList ?? []) {
-      if (item.path && item.signedUrl) {
-        signedMap.set(item.path, item.signedUrl);
-      }
-    }
-
-    orders = rawOrders.map((order) => ({
-      ...order,
-      transfer_bill_signed_url: order.transfer_bill_url
-        ? signedMap.get(order.transfer_bill_url) ?? null
-        : null,
-    }));
-  }
+  const [firstSlice, statusCounts] = await Promise.all([
+    getAdminOrdersSlice(0, ADMIN_PAGE_SIZE),
+    getAdminOrderStatusCounts(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -56,7 +22,11 @@ export default async function AdminOrdersPage() {
         </p>
       </div>
 
-      <OrdersManager initialOrders={orders} />
+      <OrdersManager
+        initialOrders={firstSlice.items}
+        initialTotal={firstSlice.total}
+        initialStatusCounts={statusCounts}
+      />
     </div>
   );
 }

@@ -1,12 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Pagination } from "@/components/Pagination";
 import {
   INPUT_LIMITS,
   validateCategoryFields,
   type CategoryFieldErrors,
 } from "@/lib/domain";
 import type { Category } from "@/types";
+
+const PAGE_SIZE = 10;
 
 interface CategoryFormState {
   id: string | null;
@@ -21,6 +24,7 @@ export function CategoriesManager({
   initialCategories: Category[];
 }) {
   const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<CategoryFormState | null>(null);
   const [fieldErrors, setFieldErrors] = useState<CategoryFieldErrors>({});
   const [saving, setSaving] = useState(false);
@@ -116,6 +120,13 @@ export function CategoriesManager({
     }
     setCategories((prev) => prev.filter((c) => c.id !== cat.id));
   }
+
+  const totalPages = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pageCategories = categories.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
 
   return (
     <div className="space-y-6">
@@ -266,7 +277,7 @@ export function CategoriesManager({
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
-            {categories.map((cat) => (
+            {pageCategories.map((cat) => (
               <tr key={cat.id} className="hover:bg-stone-50">
                 <td className="px-4 py-3 text-xs tabular-nums text-stone-600">
                   {cat.sort_order}
@@ -303,6 +314,14 @@ export function CategoriesManager({
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={safePage}
+        totalItems={categories.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+        itemLabel="danh mục"
+      />
     </div>
   );
 }

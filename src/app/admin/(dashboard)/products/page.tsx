@@ -1,26 +1,20 @@
 import { ProductsManager } from "@/components/admin/ProductsManager";
+import { ADMIN_PAGE_SIZE, getAdminProductsSlice } from "@/lib/admin-data";
 import { createServerSupabase } from "@/lib/supabase/server";
-import type { Category, Product } from "@/types";
+import type { Category } from "@/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProductsPage() {
   const supabase = await createServerSupabase();
-  const [{ data: productsData }, { data: categoriesData }] = await Promise.all([
-    supabase
-      .from("products")
-      .select("*, category:categories(id, name, slug)")
-      .order("created_at", { ascending: false }),
+  const [firstSlice, { data: categoriesData }] = await Promise.all([
+    getAdminProductsSlice(0, ADMIN_PAGE_SIZE),
     supabase
       .from("categories")
       .select("*")
       .order("sort_order", { ascending: true }),
   ]);
 
-  const products = ((productsData ?? []) as Product[]).map((p) => ({
-    ...p,
-    abv: Number(p.abv),
-  }));
   const categories = (categoriesData ?? []) as Category[];
 
   return (
@@ -34,7 +28,11 @@ export default async function AdminProductsPage() {
         </p>
       </div>
 
-      <ProductsManager initialProducts={products} categories={categories} />
+      <ProductsManager
+        initialProducts={firstSlice.items}
+        initialTotal={firstSlice.total}
+        categories={categories}
+      />
     </div>
   );
 }

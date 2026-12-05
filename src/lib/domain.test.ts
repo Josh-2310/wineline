@@ -16,6 +16,8 @@ import {
   validateTransferBillPath,
   validateUsername,
   validateVietnamesePhone,
+  parsePaginationParams,
+  buildPageNumbers,
 } from "./domain.ts";
 
 test("shipping fee applies for member below threshold and waives for vip/svip", () => {
@@ -191,5 +193,31 @@ test("aggregateRevenue includes only completed orders grouped by day or month", 
   assert.deepEqual(aggregateRevenue(sample, "month"), [
     { period: "2026-11", orderCount: 2, revenue: 1_000_000 },
     { period: "2026-10", orderCount: 1, revenue: 1_500_000 },
+  ]);
+});
+
+test("pagination helpers clamp offset/limit and build compact page numbers", () => {
+  assert.deepEqual(parsePaginationParams(null, null, 10, 50), {
+    offset: 0,
+    limit: 10,
+  });
+  assert.deepEqual(parsePaginationParams("-5", "999", 10, 50), {
+    offset: 0,
+    limit: 50,
+  });
+  assert.deepEqual(parsePaginationParams("20", "12", 10, 50), {
+    offset: 20,
+    limit: 12,
+  });
+
+  assert.deepEqual(buildPageNumbers(1, 4), [1, 2, 3, 4]);
+  assert.deepEqual(buildPageNumbers(5, 10), [
+    1,
+    "ellipsis",
+    4,
+    5,
+    6,
+    "ellipsis",
+    10,
   ]);
 });

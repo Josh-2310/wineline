@@ -1,13 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Pagination } from "./Pagination";
 import { ProductCard } from "./ProductCard";
+import { ProductGridSkeleton } from "./Skeletons";
+import { useProgressiveList } from "./useProgressiveList";
 import { formatVnd, INPUT_LIMITS } from "@/lib/domain";
 import type { Category, Product } from "@/types";
 
 interface MenuCatalogProps {
-  products: Product[];
+  initialPageItems: Product[];
+  initialFilteredTotal: number;
+  totalCatalogCount: number;
+  hasServerFilter: boolean;
+  initialPage: number;
   categories: Category[];
+  categoryCounts: Record<string, number>;
+  origins: string[];
+  maxCatalogPrice: number;
   initialCategories: string[];
   initialOrigins: string[];
   initialQuery: string;
@@ -19,24 +29,21 @@ const PRICE_STEP = 50_000;
 const PAGE_SIZE = 12;
 
 export function MenuCatalog({
-  products,
+  initialPageItems,
+  initialFilteredTotal,
+  totalCatalogCount,
+  hasServerFilter,
+  initialPage,
   categories,
+  categoryCounts,
+  origins,
+  maxCatalogPrice,
   initialCategories,
   initialOrigins,
   initialQuery,
   initialMinPrice,
   initialMaxPrice,
 }: MenuCatalogProps) {
-  const maxCatalogPrice = useMemo(() => {
-    const highest = products.reduce((max, p) => Math.max(max, p.price), 0);
-    return Math.max(2_000_000, Math.ceil(highest / 100_000) * 100_000);
-  }, [products]);
-
-  const origins = useMemo(
-    () => Array.from(new Set(products.map((p) => p.origin))).sort(),
-    [products]
-  );
-
   const [query, setQuery] = useState(initialQuery);
   const [selectedCategories, setSelectedCategories] =
     useState<string[]>(initialCategories);
@@ -52,10 +59,44 @@ export function MenuCatalog({
       ? Math.max(PRICE_STEP, Math.min(initialMaxPrice, maxCatalogPrice))
       : maxCatalogPrice
   );
+  const [page, setPage] = useState(initialPage);
+  const [userInteracted, setUserInteracted] = useState(false);
+  const topRef = useRef<HTMLDivElement | null>(null);
 
+  const hasActiveFilter =
+    query.trim().length > 0 ||
+    selectedCategories.length > 0 ||
+    selectedOrigins.length > 0 ||
+    minPrice > 0 ||
+    maxPrice < maxCatalogPrice;
+
+  const {
+    loadedItems,
+    allLoaded,
+    backgroundLoading,
+    totalCount,
+    ensureRangeLoaded,
+    isRangeReady,
+    getUnfilteredSlice,
+  } = useProgressiveList<Product>({
+    initialItems: hasServerFilter ? [] : initialPageItems,
+    totalCount: totalCatalogCount,
+    batchSize: PAGE_SIZE,
+    fetchUrl: "/api/products",
+    initialOffset: hasServerFilter ? 0 : (initialPage - 1) * PAGE_SIZE,
+    urgent: hasActiveFilter && userInteracted,
+  });
+
+  const didMountRef = useRef(false);
   const initialCategoryKey = initialCategories.join(",");
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     setSelectedCategories(initialCategories);
+    setPage(1);
+    setUserInteracted(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialCategoryKey]);
 
@@ -67,11 +108,20 @@ export function MenuCatalog({
     selectedOrigins.forEach((o) => params.append("origin", o));
     if (minPrice > 0) params.set("minPrice", String(minPrice));
     if (maxPrice < maxCatalogPrice) params.set("maxPrice", String(maxPrice));
+    if (page > 1) params.set("page", String(page));
 
     const qs = params.toString();
     const nextUrl = qs ? `/menu?${qs}` : "/menu";
     window.history.replaceState(null, "", nextUrl);
-  }, [query, selectedCategories, selectedOrigins, minPrice, maxPrice, maxCatalogPrice]);
+  }, [
+    query,
+    selectedCategories,
+    selectedOrigins,
+    minPrice,
+    maxPrice,
+    maxCatalogPrice,
+    page,
+  ]);
 
   function toggleItem(list: string[], value: string): string[] {
     return list.includes(value)
@@ -80,17 +130,18 @@ export function MenuCatalog({
   }
 
   function resetFilters() {
+    setUserInteracted(true);
     setQuery("");
     setSelectedCategories([]);
     setSelectedOrigins([]);
     setMinPrice(0);
     setMaxPrice(maxCatalogPrice);
+    setPage(1);
   }
 
-  // shortcut: filters active catalog in memory for instant slider/checkbox UX; move to server query if catalog exceeds ~500 SKUs
-  const filteredProducts = useMemo(() => {
+  const filteredLoaded = useMemo(() => {
     const keyword = query.trim().toLowerCase();
-    return products.filter((p) => {
+    return loadedItems.filter((p) => {
       if (
         selectedCategories.length > 0 &&
         (!p.category || !selectedCategories.includes(p.category.slug))
@@ -100,54 +151,63 @@ export function MenuCatalog({
       if (selectedOrigins.length > 0 && !selectedOrigins.includes(p.origin)) {
         return false;
       }
-      if (p.price < minPrice || p.price > maxPrice) {
-        return false;
-      }
-      if (keyword && !p.name.toLowerCase().includes(keyword)) {
-        return false;
-      }
+      if (p.price < minPrice || p.price > maxPrice) return false;
+      if (keyword && !p.name.toLowerCase().includes(keyword)) return false;
       return true;
     });
-  }, [products, query, selectedCategories, selectedOrigins, minPrice, maxPrice]);
+  }, [
+    loadedItems,
+    query,
+    selectedCategories,
+    selectedOrigins,
+    minPrice,
+    maxPrice,
+  ]);
 
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  // Use initial server-filtered slice until full catalog finishes loading or user changes filter/page
+  const useServerFilteredSnapshot =
+    hasServerFilter && !allLoaded && !userInteracted && page === initialPage;
+
+  const effectiveTotal = useServerFilteredSnapshot
+    ? initialFilteredTotal
+    : hasActiveFilter
+      ? filteredLoaded.length
+      : totalCount;
+
+  const totalPages = Math.max(1, Math.ceil(effectiveTotal / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const endIdx = startIdx + PAGE_SIZE;
 
   useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [query, selectedCategories, selectedOrigins, minPrice, maxPrice]);
+    if (!hasActiveFilter) {
+      ensureRangeLoaded(startIdx, endIdx);
+    }
+  }, [hasActiveFilter, startIdx, endIdx, ensureRangeLoaded]);
 
-  useEffect(() => {
-    const node = loadMoreRef.current;
-    if (!node || visibleCount >= filteredProducts.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisibleCount((prev) =>
-            Math.min(prev + PAGE_SIZE, filteredProducts.length)
-          );
-        }
-      },
-      { rootMargin: "320px" }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [visibleCount, filteredProducts.length]);
+  const pageReady = useServerFilteredSnapshot
+    ? true
+    : hasActiveFilter
+      ? allLoaded || filteredLoaded.length > 0
+      : isRangeReady(startIdx, endIdx);
 
-  const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const pageProducts = useServerFilteredSnapshot
+    ? initialPageItems
+    : hasActiveFilter
+      ? filteredLoaded.slice(startIdx, endIdx)
+      : getUnfilteredSlice(startIdx, endIdx);
 
-  const hasActiveFilter =
-    query.trim().length > 0 ||
-    selectedCategories.length > 0 ||
-    selectedOrigins.length > 0 ||
-    minPrice > 0 ||
-    maxPrice < maxCatalogPrice;
+  function handlePageChange(nextPage: number) {
+    setUserInteracted(true);
+    setPage(nextPage);
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   const minPercent = (minPrice / maxCatalogPrice) * 100;
   const maxPercent = (maxPrice / maxCatalogPrice) * 100;
 
   return (
-    <div className="mt-6 grid gap-8 lg:grid-cols-[260px_1fr]">
+    <div ref={topRef} className="mt-6 grid gap-8 lg:grid-cols-[260px_1fr]">
       {/* Filter sidebar */}
       <aside className="h-fit space-y-6 border border-stone-200 bg-white p-5">
         <div className="flex items-center justify-between border-b border-stone-200 pb-3">
@@ -176,7 +236,11 @@ export function MenuCatalog({
             type="search"
             maxLength={INPUT_LIMITS.searchMax}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setUserInteracted(true);
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             placeholder="Nhập tên rượu..."
             className="mt-2 w-full border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-600 focus:outline-none"
           />
@@ -190,9 +254,7 @@ export function MenuCatalog({
           <div className="mt-3 space-y-2.5">
             {categories.map((cat) => {
               const checked = selectedCategories.includes(cat.slug);
-              const count = products.filter(
-                (p) => p.category?.slug === cat.slug
-              ).length;
+              const count = categoryCounts[cat.slug] ?? 0;
               return (
                 <label
                   key={cat.id}
@@ -202,11 +264,13 @@ export function MenuCatalog({
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={() =>
+                      onChange={() => {
+                        setUserInteracted(true);
                         setSelectedCategories((prev) =>
                           toggleItem(prev, cat.slug)
-                        )
-                      }
+                        );
+                        setPage(1);
+                      }}
                       className="h-4 w-4 cursor-pointer accent-[#722F37]"
                     />
                     <span className={checked ? "font-medium text-stone-900" : ""}>
@@ -253,8 +317,10 @@ export function MenuCatalog({
               step={PRICE_STEP}
               value={minPrice}
               onChange={(e) => {
+                setUserInteracted(true);
                 const val = Number(e.target.value);
                 setMinPrice(Math.min(val, maxPrice - PRICE_STEP));
+                setPage(1);
               }}
               className={`price-range-input absolute inset-0 h-6 w-full ${
                 minPrice > maxCatalogPrice - PRICE_STEP * 2 ? "z-20" : "z-10"
@@ -268,8 +334,10 @@ export function MenuCatalog({
               step={PRICE_STEP}
               value={maxPrice}
               onChange={(e) => {
+                setUserInteracted(true);
                 const val = Number(e.target.value);
                 setMaxPrice(Math.max(val, minPrice + PRICE_STEP));
+                setPage(1);
               }}
               className="price-range-input absolute inset-0 z-10 h-6 w-full"
             />
@@ -298,9 +366,11 @@ export function MenuCatalog({
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={() =>
-                        setSelectedOrigins((prev) => toggleItem(prev, origin))
-                      }
+                      onChange={() => {
+                        setUserInteracted(true);
+                        setSelectedOrigins((prev) => toggleItem(prev, origin));
+                        setPage(1);
+                      }}
                       className="h-4 w-4 cursor-pointer accent-[#722F37]"
                     />
                     <span className={checked ? "font-medium text-stone-900" : ""}>
@@ -314,12 +384,12 @@ export function MenuCatalog({
         )}
       </aside>
 
-      {/* Product Grid */}
+      {/* Product Grid + Pagination */}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 text-xs text-stone-500">
           <span className="tabular-nums">
-            Hiển thị <strong className="text-stone-800">{filteredProducts.length}</strong> /{" "}
-            {products.length} sản phẩm
+            Tìm thấy <strong className="text-stone-800">{effectiveTotal}</strong> /{" "}
+            {totalCatalogCount} sản phẩm
           </span>
           {hasActiveFilter && (
             <button
@@ -332,7 +402,9 @@ export function MenuCatalog({
           )}
         </div>
 
-        {filteredProducts.length === 0 ? (
+        {!pageReady ? (
+          <ProductGridSkeleton count={6} cols="sm:grid-cols-2 xl:grid-cols-3" />
+        ) : effectiveTotal === 0 ? (
           <div className="animate-fade-in border border-stone-200 bg-white p-10 text-center">
             <p className="text-sm text-stone-600">
               Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.
@@ -346,28 +418,22 @@ export function MenuCatalog({
             </button>
           </div>
         ) : (
-          <>
+          <div className="space-y-6">
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleProducts.map((product) => (
+              {pageProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
-            {visibleCount < filteredProducts.length && (
-              <div ref={loadMoreRef} className="mt-8 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setVisibleCount((prev) =>
-                      Math.min(prev + PAGE_SIZE, filteredProducts.length)
-                    )
-                  }
-                  className="btn-secondary px-5 py-2.5 text-xs font-medium"
-                >
-                  Xem thêm ({filteredProducts.length - visibleCount} chai)
-                </button>
-              </div>
-            )}
-          </>
+
+            <Pagination
+              page={safePage}
+              totalItems={effectiveTotal}
+              pageSize={PAGE_SIZE}
+              onPageChange={handlePageChange}
+              backgroundLoading={backgroundLoading}
+              itemLabel="chai rượu"
+            />
+          </div>
         )}
       </div>
     </div>

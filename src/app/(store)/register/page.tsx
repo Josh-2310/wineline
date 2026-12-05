@@ -89,8 +89,7 @@ export default function RegisterPage() {
       }
 
       if (body.hasSession) {
-        router.push("/");
-        router.refresh();
+        window.location.assign("/");
         return;
       }
 

@@ -68,8 +68,7 @@ function LoginForm() {
         return;
       }
 
-      router.push(nextPath);
-      router.refresh();
+      window.location.assign(nextPath);
     } catch {
       setError("Không thể kết nối máy chủ. Vui lòng thử lại.");
     } finally {

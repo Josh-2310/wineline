@@ -16,24 +16,35 @@ export default async function AdminOrdersPage() {
 
   const rawOrders = (data ?? []) as Order[];
 
-  // Ký URL tạm thời (1 giờ) cho ảnh bill lưu trong bucket riêng tư transfer-bills
-  const hasBills = rawOrders.some((o) => Boolean(o.transfer_bill_url));
+  // Ký URL hàng loạt (1 request duy nhất) cho ảnh bill lưu trong bucket riêng tư transfer-bills
+  const billPaths = Array.from(
+    new Set(
+      rawOrders
+        .map((o) => o.transfer_bill_url)
+        .filter((p): p is string => Boolean(p))
+    )
+  );
   let orders = rawOrders;
 
-  if (hasBills && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (billPaths.length > 0 && process.env.SUPABASE_SERVICE_ROLE_KEY) {
     const service = createServiceSupabase();
-    orders = await Promise.all(
-      rawOrders.map(async (order) => {
-        if (!order.transfer_bill_url) return order;
-        const { data: signed } = await service.storage
-          .from("transfer-bills")
-          .createSignedUrl(order.transfer_bill_url, 3600);
-        return {
-          ...order,
-          transfer_bill_signed_url: signed?.signedUrl ?? null,
-        };
-      })
-    );
+    const { data: signedList } = await service.storage
+      .from("transfer-bills")
+      .createSignedUrls(billPaths, 3600);
+
+    const signedMap = new Map<string, string>();
+    for (const item of signedList ?? []) {
+      if (item.path && item.signedUrl) {
+        signedMap.set(item.path, item.signedUrl);
+      }
+    }
+
+    orders = rawOrders.map((order) => ({
+      ...order,
+      transfer_bill_signed_url: order.transfer_bill_url
+        ? signedMap.get(order.transfer_bill_url) ?? null
+        : null,
+    }));
   }
 
   return (

@@ -5,6 +5,7 @@ import {
   type OrderStatus,
 } from "@/lib/domain";
 import { createServerSupabase, getAdminUser } from "@/lib/supabase/server";
+import { revalidateCatalog } from "@/lib/data";
 
 const VALID_STATUSES: OrderStatus[] = [
   "pending",
@@ -92,6 +93,7 @@ export async function PATCH(
           .eq("id", item.product_id);
       }
     }
+    revalidateCatalog();
   }
 
   return NextResponse.json({ order: updated });

@@ -1,8 +1,6 @@
 import { MenuCatalog } from "@/components/MenuCatalog";
 import { getCategories, getProducts } from "@/lib/data";
 
-export const dynamic = "force-dynamic";
-
 function toArray(val?: string | string[]): string[] {
   if (!val) return [];
   return Array.isArray(val) ? val.filter(Boolean) : [val];

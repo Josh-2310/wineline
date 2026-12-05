@@ -5,6 +5,7 @@ import {
   validateCategoryFields,
 } from "@/lib/domain";
 import { createServerSupabase, getAdminUser } from "@/lib/supabase/server";
+import { revalidateCatalog } from "@/lib/data";
 
 export async function PATCH(
   request: Request,
@@ -54,6 +55,7 @@ export async function PATCH(
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  revalidateCatalog();
   return NextResponse.json({ category: data });
 }
 
@@ -82,5 +84,6 @@ export async function DELETE(
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
+  revalidateCatalog();
   return NextResponse.json({ deleted: true });
 }

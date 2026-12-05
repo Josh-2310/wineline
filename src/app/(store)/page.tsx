@@ -1,8 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { getCategories, getProducts } from "@/lib/data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 120;
 
 // Có thể ghi đè ảnh nền banner bằng NEXT_PUBLIC_HERO_IMAGE_URL trong .env.local
 const HERO_IMAGE_URL =
@@ -19,10 +20,14 @@ export default async function HomePage() {
     <div>
       {/* Hero banner */}
       <section className="relative overflow-hidden border-b border-stone-200 bg-stone-900 text-white">
-        <img
+        <Image
           src={HERO_IMAGE_URL}
           alt="WineLine — Bộ sưu tập rượu vang & rượu mạnh tuyển chọn"
-          className="hero-bg-zoom absolute inset-0 h-full w-full object-cover object-center"
+          fill
+          priority
+          sizes="100vw"
+          quality={80}
+          className="hero-bg-zoom object-cover object-center"
         />
         <div
           className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/55 to-stone-950/20"

@@ -1,5 +1,12 @@
-import { createServerSupabase, isSupabaseConfigured } from "./supabase/server";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { createPublicSupabase, isSupabaseConfigured } from "./supabase/server";
 import type { Category, Product } from "@/types";
+
+export const CATALOG_CACHE_TAG = "catalog";
+
+export function revalidateCatalog() {
+  revalidateTag(CATALOG_CACHE_TAG);
+}
 
 // shortcut: static demo catalog when Supabase env vars are unset; remove once connected to production DB
 const DEMO_CATEGORIES: Category[] = [
@@ -101,103 +108,76 @@ export interface ProductFilter {
   q?: string;
 }
 
+const fetchCachedCategories = unstable_cache(
+  async (): Promise<Category[]> => {
+    const supabase = createPublicSupabase();
+    const { data, error } = await supabase
+      .from("categories")
+      .select("*")
+      .order("sort_order", { ascending: true });
+    if (error || !data) return [];
+    return data as Category[];
+  },
+  ["wineline-categories"],
+  { revalidate: 300, tags: [CATALOG_CACHE_TAG] }
+);
+
+// shortcut: caches active catalog (~40-500 SKUs) in Next Data Cache; split per-slug/paginated cache if catalog exceeds ~500 SKUs
+const fetchCachedProducts = unstable_cache(
+  async (): Promise<Product[]> => {
+    const supabase = createPublicSupabase();
+    const { data, error } = await supabase
+      .from("products")
+      .select("*, category:categories(id, name, slug)")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+    if (error || !data) return [];
+    return (data as Product[]).map((p) => ({
+      ...p,
+      abv: Number(p.abv),
+    }));
+  },
+  ["wineline-active-products"],
+  { revalidate: 120, tags: [CATALOG_CACHE_TAG] }
+);
+
 export async function getCategories(): Promise<Category[]> {
   if (!isSupabaseConfigured()) return DEMO_CATEGORIES;
-  const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("categories")
-    .select("*")
-    .order("sort_order", { ascending: true });
-  if (error || !data) return [];
-  return data as Category[];
+  return fetchCachedCategories();
 }
 
 export async function getProducts(filter: ProductFilter = {}): Promise<Product[]> {
-  if (!isSupabaseConfigured()) {
-    return DEMO_PRODUCTS.filter((p) => {
-      if (!p.is_active) return false;
-      if (filter.category && p.category?.slug !== filter.category) return false;
-      if (filter.origin && p.origin !== filter.origin) return false;
-      if (filter.minPrice !== undefined && p.price < filter.minPrice) return false;
-      if (filter.maxPrice !== undefined && p.price > filter.maxPrice) return false;
-      if (filter.q && !p.name.toLowerCase().includes(filter.q.toLowerCase())) return false;
-      return true;
-    });
-  }
+  const base = isSupabaseConfigured()
+    ? await fetchCachedProducts()
+    : DEMO_PRODUCTS.filter((p) => p.is_active);
 
-  const supabase = await createServerSupabase();
-  let query = supabase
-    .from("products")
-    .select("*, category:categories(id, name, slug)")
-    .eq("is_active", true)
-    .order("created_at", { ascending: false });
-
-  if (filter.origin) query = query.eq("origin", filter.origin);
-  if (filter.minPrice !== undefined) query = query.gte("price", filter.minPrice);
-  if (filter.maxPrice !== undefined) query = query.lte("price", filter.maxPrice);
-  if (filter.q) query = query.ilike("name", `%${filter.q}%`);
-
-  const { data, error } = await query;
-  if (error || !data) return [];
-
-  const products = (data as Product[]).map((p) => ({
-    ...p,
-    abv: Number(p.abv),
-  }));
-
-  if (filter.category) {
-    return products.filter((p) => p.category?.slug === filter.category);
-  }
-  return products;
+  const q = filter.q?.trim().toLowerCase();
+  return base.filter((p) => {
+    if (filter.category && p.category?.slug !== filter.category) return false;
+    if (filter.origin && p.origin !== filter.origin) return false;
+    if (filter.minPrice !== undefined && p.price < filter.minPrice) return false;
+    if (filter.maxPrice !== undefined && p.price > filter.maxPrice) return false;
+    if (q && !p.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  if (!isSupabaseConfigured()) {
-    return DEMO_PRODUCTS.find((p) => p.slug === slug && p.is_active) ?? null;
-  }
-
-  const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("products")
-    .select("*, category:categories(id, name, slug)")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .single();
-
-  if (error || !data) return null;
-  return { ...(data as Product), abv: Number(data.abv) };
+  const all = await getProducts();
+  return all.find((p) => p.slug === slug) ?? null;
 }
 
 export async function getRelatedProducts(
   categoryId: string,
   excludeProductId: string
 ): Promise<Product[]> {
-  if (!isSupabaseConfigured()) {
-    return DEMO_PRODUCTS.filter(
-      (p) => p.is_active && p.category_id === categoryId && p.id !== excludeProductId
-    ).slice(0, 4);
-  }
-
-  const supabase = await createServerSupabase();
-  const { data } = await supabase
-    .from("products")
-    .select("*, category:categories(id, name, slug)")
-    .eq("category_id", categoryId)
-    .eq("is_active", true)
-    .neq("id", excludeProductId)
-    .limit(4);
-
-  return ((data ?? []) as Product[]).map((p) => ({ ...p, abv: Number(p.abv) }));
+  const all = await getProducts();
+  return all
+    .filter((p) => p.category_id === categoryId && p.id !== excludeProductId)
+    .slice(0, 4);
 }
 
 export async function getOrigins(): Promise<string[]> {
-  if (!isSupabaseConfigured()) {
-    return Array.from(new Set(DEMO_PRODUCTS.map((p) => p.origin))).sort();
-  }
-  const supabase = await createServerSupabase();
-  const { data } = await supabase
-    .from("products")
-    .select("origin")
-    .eq("is_active", true);
-  return Array.from(new Set((data ?? []).map((r) => r.origin as string))).sort();
+  const all = await getProducts();
+  return Array.from(new Set(all.map((p) => p.origin))).sort();
 }

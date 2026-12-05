@@ -12,6 +12,7 @@ import {
   createServiceSupabase,
   isSupabaseConfigured,
 } from "@/lib/supabase/server";
+import { revalidateCatalog } from "@/lib/data";
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -113,6 +114,7 @@ export async function POST(request: Request) {
   }
 
   const created = Array.isArray(data) ? data[0] : data;
+  revalidateCatalog();
   return NextResponse.json(
     {
       order_id: created.order_id,

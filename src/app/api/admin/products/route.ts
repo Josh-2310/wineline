@@ -5,6 +5,7 @@ import {
   validateProductFields,
 } from "@/lib/domain";
 import { createServerSupabase, getAdminUser } from "@/lib/supabase/server";
+import { revalidateCatalog } from "@/lib/data";
 
 export async function POST(request: Request) {
   const admin = await getAdminUser();
@@ -67,5 +68,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  revalidateCatalog();
   return NextResponse.json({ product: data }, { status: 201 });
 }

@@ -6,7 +6,7 @@ import { ProductVisual } from "@/components/ProductVisual";
 import { getProductBySlug, getRelatedProducts } from "@/lib/data";
 import { formatVnd } from "@/lib/domain";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 120;
 
 export default async function ProductDetailPage({
   params,
@@ -47,6 +47,7 @@ export default async function ProductDetailPage({
             name={product.name}
             categoryName={product.category?.name}
             aspect="detail"
+            priority
           />
         </div>
 

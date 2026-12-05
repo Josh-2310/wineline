@@ -15,27 +15,28 @@ export const dynamic = "force-dynamic";
 export default async function AdminOverviewPage() {
   const supabase = await createServerSupabase();
 
-  const [{ data: ordersData }, { data: productsData }] = await Promise.all([
-    supabase
-      .from("orders")
-      .select(
-        "id, order_code, customer_name, total, status, payment_method, transfer_bill_url, created_at"
-      )
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("products")
-      .select("id, name, stock, is_active, price")
-      .order("stock", { ascending: true }),
-  ]);
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? createServiceSupabase()
+    : null;
 
-  let customerCount = 0;
-  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    const service = createServiceSupabase();
-    const { count } = await service
-      .from("profiles")
-      .select("id", { count: "exact", head: true });
-    customerCount = count ?? 0;
-  }
+  const [{ data: ordersData }, { data: productsData }, customerCountRes] =
+    await Promise.all([
+      supabase
+        .from("orders")
+        .select(
+          "id, order_code, customer_name, total, status, payment_method, transfer_bill_url, created_at"
+        )
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("products")
+        .select("id, name, stock, is_active, price")
+        .order("stock", { ascending: true }),
+      service
+        ? service.from("profiles").select("id", { count: "exact", head: true })
+        : Promise.resolve({ count: 0 }),
+    ]);
+
+  const customerCount = customerCountRes.count ?? 0;
 
   const orders = (ordersData ?? []) as Array<
     Pick<

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ProductCard } from "./ProductCard";
 import { formatVnd, INPUT_LIMITS } from "@/lib/domain";
 import type { Category, Product } from "@/types";
@@ -16,6 +16,7 @@ interface MenuCatalogProps {
 }
 
 const PRICE_STEP = 50_000;
+const PAGE_SIZE = 12;
 
 export function MenuCatalog({
   products,
@@ -108,6 +109,32 @@ export function MenuCatalog({
       return true;
     });
   }, [products, query, selectedCategories, selectedOrigins, minPrice, maxPrice]);
+
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [query, selectedCategories, selectedOrigins, minPrice, maxPrice]);
+
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node || visibleCount >= filteredProducts.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) =>
+            Math.min(prev + PAGE_SIZE, filteredProducts.length)
+          );
+        }
+      },
+      { rootMargin: "320px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visibleCount, filteredProducts.length]);
+
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
 
   const hasActiveFilter =
     query.trim().length > 0 ||
@@ -319,11 +346,28 @@ export function MenuCatalog({
             </button>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+            {visibleCount < filteredProducts.length && (
+              <div ref={loadMoreRef} className="mt-8 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((prev) =>
+                      Math.min(prev + PAGE_SIZE, filteredProducts.length)
+                    )
+                  }
+                  className="btn-secondary px-5 py-2.5 text-xs font-medium"
+                >
+                  Xem thêm ({filteredProducts.length - visibleCount} chai)
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

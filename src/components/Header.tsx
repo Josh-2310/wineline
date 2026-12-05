@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { useCart } from "./CartProvider";
-import {
-  createBrowserSupabase,
-  isPublicSupabaseConfigured,
-} from "@/lib/supabase/client";
 
 const NAV_LINKS = [
   { href: "/", label: "Trang chủ", category: null },
@@ -19,56 +15,12 @@ const NAV_LINKS = [
   { href: "/menu?category=ruou-trai-cay", label: "Rượu trái cây", category: "ruou-trai-cay" },
 ];
 
-interface AuthSummary {
-  fullName: string;
-  isAdmin: boolean;
-}
-
 function HeaderInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const activeCategory = searchParams.get("category") ?? "";
-  const { count, ready } = useCart();
+  const { count, ready, user } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [user, setUser] = useState<AuthSummary | null>(null);
-
-  useEffect(() => {
-    if (!isPublicSupabaseConfigured()) return;
-    const supabase = createBrowserSupabase();
-
-    async function loadUser() {
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-      if (!authUser) {
-        setUser(null);
-        return;
-      }
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("full_name, role")
-        .eq("id", authUser.id)
-        .single();
-
-      setUser({
-        fullName:
-          profile?.full_name ||
-          (authUser.user_metadata?.full_name as string | undefined) ||
-          authUser.email?.split("@")[0] ||
-          "Tài khoản",
-        isAdmin: profile?.role === "admin",
-      });
-    }
-
-    loadUser();
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
-      loadUser();
-    });
-
-    return () => {
-      sub.subscription.unsubscribe();
-    };
-  }, []);
 
   const iconBtnClass =
     "relative inline-flex h-9 w-9 items-center justify-center border border-stone-200 bg-white text-stone-700 hover:-translate-y-0.5 hover:border-[#722F37]/60 hover:bg-stone-50 hover:text-[#722F37] hover:shadow-xs active:scale-95";

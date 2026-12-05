@@ -1,12 +1,25 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
+}
+
+/** Cookie-free public client for cacheable read-only catalog queries */
+export function createPublicSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) {
+    throw new Error("Chưa cấu hình biến môi trường Supabase.");
+  }
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 export async function createServerSupabase() {
@@ -52,7 +65,7 @@ export function createServiceSupabase() {
   });
 }
 
-export async function getAdminUser() {
+export const getAdminUser = cache(async () => {
   if (!isSupabaseConfigured()) return null;
   const supabase = await createServerSupabase();
   const {
@@ -68,4 +81,4 @@ export async function getAdminUser() {
 
   if (!profile || profile.role !== "admin") return null;
   return profile;
-}
+});

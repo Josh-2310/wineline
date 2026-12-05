@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { User } from "@supabase/supabase-js";
 import { calcCartTotals, type MembershipTier } from "@/lib/domain";
 import {
   createBrowserSupabase,
@@ -17,9 +18,15 @@ import type { CartItem } from "@/types";
 
 const STORAGE_KEY = "wineline_cart_v1";
 
+export interface AuthUserSummary {
+  fullName: string;
+  isAdmin: boolean;
+}
+
 interface CartContextValue {
   items: CartItem[];
   ready: boolean;
+  user: AuthUserSummary | null;
   membershipTier: MembershipTier;
   count: number;
   subtotal: number;
@@ -37,6 +44,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<AuthUserSummary | null>(null);
   const [membershipTier, setMembershipTier] =
     useState<MembershipTier>("member");
 
@@ -57,34 +65,47 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isPublicSupabaseConfigured()) return;
     const supabase = createBrowserSupabase();
+    let active = true;
 
-    async function loadTier() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
+    async function syncFromAuthUser(authUser: User | null) {
+      if (!authUser) {
+        if (!active) return;
+        setUser(null);
         setMembershipTier("member");
         return;
       }
+
       const { data: profile } = await supabase
         .from("profiles")
-        .select("membership_tier")
-        .eq("id", user.id)
+        .select("full_name, role, membership_tier")
+        .eq("id", authUser.id)
         .single();
+
+      if (!active) return;
+
       const tier = profile?.membership_tier;
-      if (tier === "vip" || tier === "svip") {
-        setMembershipTier(tier);
-      } else {
-        setMembershipTier("member");
-      }
+      setMembershipTier(tier === "vip" || tier === "svip" ? tier : "member");
+      setUser({
+        fullName:
+          profile?.full_name ||
+          (authUser.user_metadata?.full_name as string | undefined) ||
+          authUser.email?.split("@")[0] ||
+          "Tài khoản",
+        isAdmin: profile?.role === "admin",
+      });
     }
 
-    loadTier();
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
-      loadTier();
+    // Read local session first: 0 network calls for anonymous visitors
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      syncFromAuthUser(session?.user ?? null);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      syncFromAuthUser(session?.user ?? null);
     });
 
     return () => {
+      active = false;
       sub.subscription.unsubscribe();
     };
   }, []);
@@ -103,6 +124,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return {
       items,
       ready,
+      user,
       membershipTier,
       ...totals,
       addItem(product, qty = 1) {
@@ -140,7 +162,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setItems([]);
       },
     };
-  }, [items, ready, membershipTier]);
+  }, [items, ready, user, membershipTier]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

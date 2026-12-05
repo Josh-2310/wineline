@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { canTransitionOrderStatus, type OrderStatus } from "@/lib/domain";
+import {
+  canTransitionOrderStatus,
+  isValidUuid,
+  type OrderStatus,
+} from "@/lib/domain";
 import { createServerSupabase, getAdminUser } from "@/lib/supabase/server";
 
 const VALID_STATUSES: OrderStatus[] = [
@@ -16,10 +20,14 @@ export async function PATCH(
 ) {
   const admin = await getAdminUser();
   if (!admin) {
-    return NextResponse.json({ error: "Không có quyền truy cập." }, { status: 401 });
+    return NextResponse.json({ error: "Không có quyền truy cập." }, { status: 403 });
   }
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Mã đơn hàng không hợp lệ." }, { status: 400 });
+  }
+
   let body: { status?: OrderStatus };
   try {
     body = await request.json();
@@ -54,14 +62,17 @@ export async function PATCH(
     .from("orders")
     .update({ status: body.status })
     .eq("id", id)
+    .eq("status", fromStatus)
     .select()
     .single();
 
-  if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 400 });
+  if (updateError || !updated) {
+    return NextResponse.json(
+      { error: updateError?.message ?? "Đơn hàng vừa được cập nhật, vui lòng tải lại." },
+      { status: 409 }
+    );
   }
 
-  // Hoàn lại tồn kho nếu đơn chuyển sang trạng thái Hủy
   if (fromStatus !== "cancelled" && body.status === "cancelled") {
     const orderItems = (currentOrder.items ?? []) as Array<{
       product_id: string | null;

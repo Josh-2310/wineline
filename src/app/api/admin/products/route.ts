@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
-import { slugify, validateProductFields } from "@/lib/domain";
+import {
+  isValidUuid,
+  slugify,
+  validateProductFields,
+} from "@/lib/domain";
 import { createServerSupabase, getAdminUser } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   const admin = await getAdminUser();
   if (!admin) {
-    return NextResponse.json({ error: "Không có quyền truy cập." }, { status: 401 });
+    return NextResponse.json({ error: "Không có quyền truy cập." }, { status: 403 });
   }
 
   let body: Record<string, unknown>;
@@ -24,7 +28,20 @@ export async function POST(request: Request) {
     price: Number(body.price),
     stock: Number(body.stock ?? 0),
     image_url: body.image_url ? String(body.image_url).trim() : null,
+    tasting_notes: String(body.tasting_notes ?? "").trim(),
+    food_pairing: String(body.food_pairing ?? "").trim(),
+    storage_guide: String(body.storage_guide ?? "").trim(),
   };
+
+  if (parsed.category_id && !isValidUuid(parsed.category_id)) {
+    return NextResponse.json(
+      {
+        error: "Mã phân loại không hợp lệ.",
+        fieldErrors: { category_id: "Mã phân loại không hợp lệ." },
+      },
+      { status: 400 }
+    );
+  }
 
   const fieldErrors = validateProductFields(parsed);
   const firstErr = Object.values(fieldErrors).find(Boolean);
@@ -42,9 +59,6 @@ export async function POST(request: Request) {
       ...parsed,
       slug,
       is_active: body.is_active !== false,
-      tasting_notes: String(body.tasting_notes ?? "").trim(),
-      food_pairing: String(body.food_pairing ?? "").trim(),
-      storage_guide: String(body.storage_guide ?? "").trim(),
     })
     .select("*, category:categories(id, name, slug)")
     .single();

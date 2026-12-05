@@ -3,29 +3,37 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
 import {
-  createBrowserSupabase,
-  isPublicSupabaseConfigured,
-} from "@/lib/supabase/client";
-import { validateEmail } from "@/lib/domain";
+  INPUT_LIMITS,
+  inspectPassword,
+  validateEmail,
+  validateFullName,
+  validateStrongPassword,
+  validateUsername,
+} from "@/lib/domain";
+import { isPublicSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{
-    fullName?: string;
+    full_name?: string;
+    username?: string;
     email?: string;
     password?: string;
-    confirmPassword?: string;
+    confirm_password?: string;
   }>({});
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const configured = isPublicSupabaseConfigured();
+  const pwRules = inspectPassword(password);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -33,21 +41,27 @@ export default function RegisterPage() {
     setNotice(null);
 
     const nextErrors: {
-      fullName?: string;
+      full_name?: string;
+      username?: string;
       email?: string;
       password?: string;
-      confirmPassword?: string;
+      confirm_password?: string;
     } = {};
-    if (fullName.trim().length < 2) {
-      nextErrors.fullName = "Họ tên phải có ít nhất 2 ký tự.";
-    }
+
+    const nameErr = validateFullName(fullName);
+    if (nameErr) nextErrors.full_name = nameErr;
+
+    const userErr = validateUsername(username);
+    if (userErr) nextErrors.username = userErr;
+
     const emailErr = validateEmail(email);
     if (emailErr) nextErrors.email = emailErr;
-    if (password.length < 6) {
-      nextErrors.password = "Mật khẩu phải có ít nhất 6 ký tự.";
-    }
+
+    const pwErr = validateStrongPassword(password);
+    if (pwErr) nextErrors.password = pwErr;
+
     if (password !== confirmPassword) {
-      nextErrors.confirmPassword = "Mật khẩu xác nhận không khớp.";
+      nextErrors.confirm_password = "Mật khẩu xác nhận không khớp.";
     }
 
     setFieldErrors(nextErrors);
@@ -55,21 +69,26 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const supabase = createBrowserSupabase();
-      const { data, error: authError } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: { full_name: fullName.trim() },
-        },
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: fullName,
+          username,
+          email,
+          password,
+          confirm_password: confirmPassword,
+        }),
       });
+      const body = await res.json();
 
-      if (authError) {
-        setError(authError.message || "Không thể đăng ký tài khoản.");
+      if (!res.ok) {
+        if (body.fieldErrors) setFieldErrors(body.fieldErrors);
+        setError(body.error ?? "Không thể đăng ký tài khoản.");
         return;
       }
 
-      if (data.session) {
+      if (body.hasSession) {
         router.push("/");
         router.refresh();
         return;
@@ -95,7 +114,7 @@ export default function RegisterPage() {
           Đăng ký tài khoản
         </h1>
         <p className="mt-1 text-sm text-stone-600">
-          Tạo tài khoản mới dành cho khách hàng từ đủ 18 tuổi trở lên.
+          Dành cho khách hàng từ đủ 18 tuổi trở lên.
         </p>
 
         {!configured && (
@@ -119,36 +138,85 @@ export default function RegisterPage() {
         ) : (
           <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
-              <label className="block text-xs font-medium text-stone-700">
-                Họ và tên *
+              <label
+                htmlFor="reg-fullname"
+                className="block text-xs font-medium text-stone-700"
+              >
+                Họ và tên * ({fullName.length}/{INPUT_LIMITS.fullNameMax})
               </label>
               <input
+                id="reg-fullname"
                 type="text"
                 disabled={!configured}
+                maxLength={INPUT_LIMITS.fullNameMax}
+                autoComplete="name"
                 value={fullName}
                 onChange={(e) => {
                   setFullName(e.target.value);
-                  setFieldErrors((p) => ({ ...p, fullName: undefined }));
+                  setFieldErrors((p) => ({ ...p, full_name: undefined }));
                 }}
                 placeholder="Nguyễn Văn A"
                 className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none disabled:bg-stone-100 ${
-                  fieldErrors.fullName
+                  fieldErrors.full_name
                     ? "border-red-500"
                     : "border-stone-300 focus:border-stone-600"
                 }`}
               />
-              {fieldErrors.fullName && (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.fullName}</p>
+              {fieldErrors.full_name && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.full_name}
+                </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label
+                htmlFor="reg-username"
+                className="block text-xs font-medium text-stone-700"
+              >
+                Tên đăng nhập * ({username.length}/{INPUT_LIMITS.usernameMax})
+              </label>
+              <input
+                id="reg-username"
+                type="text"
+                disabled={!configured}
+                maxLength={INPUT_LIMITS.usernameMax}
+                autoComplete="username"
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setFieldErrors((p) => ({ ...p, username: undefined }));
+                }}
+                placeholder="nguyenvana_99"
+                className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none disabled:bg-stone-100 ${
+                  fieldErrors.username
+                    ? "border-red-500"
+                    : "border-stone-300 focus:border-stone-600"
+                }`}
+              />
+              <p className="mt-1 text-[11px] text-stone-500">
+                3–{INPUT_LIMITS.usernameMax} ký tự, gồm chữ không dấu, số và dấu gạch dưới (_).
+              </p>
+              {fieldErrors.username && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.username}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="reg-email"
+                className="block text-xs font-medium text-stone-700"
+              >
                 Email *
               </label>
               <input
+                id="reg-email"
                 type="email"
                 disabled={!configured}
+                maxLength={INPUT_LIMITS.emailMax}
+                autoComplete="email"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -167,49 +235,70 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
-                Mật khẩu (tối thiểu 6 ký tự) *
+              <label
+                htmlFor="reg-password"
+                className="block text-xs font-medium text-stone-700"
+              >
+                Mật khẩu *
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                id="reg-password"
                 disabled={!configured}
                 value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
+                maxLength={INPUT_LIMITS.passwordMax}
+                autoComplete="new-password"
+                hasError={Boolean(fieldErrors.password)}
+                onChange={(val) => {
+                  setPassword(val);
                   setFieldErrors((p) => ({ ...p, password: undefined }));
                 }}
-                className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none disabled:bg-stone-100 ${
-                  fieldErrors.password
-                    ? "border-red-500"
-                    : "border-stone-300 focus:border-stone-600"
-                }`}
               />
+              <ul className="mt-2 grid grid-cols-2 gap-1 text-[11px]">
+                <li className={pwRules.minLength ? "text-emerald-700" : "text-stone-500"}>
+                  {pwRules.minLength ? "✓" : "○"} 8–{INPUT_LIMITS.passwordMax} ký tự
+                </li>
+                <li className={pwRules.hasUpper ? "text-emerald-700" : "text-stone-500"}>
+                  {pwRules.hasUpper ? "✓" : "○"} Có chữ hoa (A–Z)
+                </li>
+                <li className={pwRules.hasLower ? "text-emerald-700" : "text-stone-500"}>
+                  {pwRules.hasLower ? "✓" : "○"} Có chữ thường (a–z)
+                </li>
+                <li className={pwRules.hasDigit ? "text-emerald-700" : "text-stone-500"}>
+                  {pwRules.hasDigit ? "✓" : "○"} Có chữ số (0–9)
+                </li>
+                <li className={pwRules.hasSpecial ? "text-emerald-700" : "text-stone-500"}>
+                  {pwRules.hasSpecial ? "✓" : "○"} Có ký tự đặc biệt
+                </li>
+              </ul>
               {fieldErrors.password && (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.password}</p>
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.password}
+                </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label
+                htmlFor="reg-confirm-password"
+                className="block text-xs font-medium text-stone-700"
+              >
                 Nhập lại mật khẩu *
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                id="reg-confirm-password"
                 disabled={!configured}
                 value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setFieldErrors((p) => ({ ...p, confirmPassword: undefined }));
+                maxLength={INPUT_LIMITS.passwordMax}
+                autoComplete="new-password"
+                hasError={Boolean(fieldErrors.confirm_password)}
+                onChange={(val) => {
+                  setConfirmPassword(val);
+                  setFieldErrors((p) => ({ ...p, confirm_password: undefined }));
                 }}
-                className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none disabled:bg-stone-100 ${
-                  fieldErrors.confirmPassword
-                    ? "border-red-500"
-                    : "border-stone-300 focus:border-stone-600"
-                }`}
               />
-              {fieldErrors.confirmPassword && (
+              {fieldErrors.confirm_password && (
                 <p className="mt-1 text-xs text-red-700">
-                  {fieldErrors.confirmPassword}
+                  {fieldErrors.confirm_password}
                 </p>
               )}
             </div>
@@ -232,7 +321,10 @@ export default function RegisterPage() {
 
         <p className="mt-5 border-t border-stone-200 pt-4 text-xs text-stone-600">
           Đã có tài khoản?{" "}
-          <Link href="/login" className="font-medium text-[#722F37] hover:underline">
+          <Link
+            href="/login"
+            className="font-medium text-[#722F37] hover:underline"
+          >
             Đăng nhập ngay
           </Link>
         </p>

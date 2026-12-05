@@ -14,6 +14,7 @@ export type OrderStatus =
 export interface Profile {
   id: string;
   email: string | null;
+  username?: string | null;
   full_name: string;
   role: UserRole;
   membership_tier: MembershipTier;

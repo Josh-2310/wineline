@@ -4,7 +4,10 @@ import {
   LOW_STOCK_THRESHOLD,
   ORDER_STATUS_LABELS,
 } from "@/lib/domain";
-import { createServerSupabase } from "@/lib/supabase/server";
+import {
+  createServerSupabase,
+  createServiceSupabase,
+} from "@/lib/supabase/server";
 import type { Order, Product } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +18,9 @@ export default async function AdminOverviewPage() {
   const [{ data: ordersData }, { data: productsData }] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, order_code, customer_name, total, status, created_at")
+      .select(
+        "id, order_code, customer_name, total, status, payment_method, transfer_bill_url, created_at"
+      )
       .order("created_at", { ascending: false }),
     supabase
       .from("products")
@@ -23,8 +28,27 @@ export default async function AdminOverviewPage() {
       .order("stock", { ascending: true }),
   ]);
 
+  let customerCount = 0;
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const service = createServiceSupabase();
+    const { count } = await service
+      .from("profiles")
+      .select("id", { count: "exact", head: true });
+    customerCount = count ?? 0;
+  }
+
   const orders = (ordersData ?? []) as Array<
-    Pick<Order, "id" | "order_code" | "customer_name" | "total" | "status" | "created_at">
+    Pick<
+      Order,
+      | "id"
+      | "order_code"
+      | "customer_name"
+      | "total"
+      | "status"
+      | "payment_method"
+      | "transfer_bill_url"
+      | "created_at"
+    >
   >;
   const products = (productsData ?? []) as Array<
     Pick<Product, "id" | "name" | "stock" | "is_active" | "price">
@@ -35,21 +59,27 @@ export default async function AdminOverviewPage() {
     .reduce((sum, o) => sum + o.total, 0);
   const totalOrders = orders.length;
   const pendingOrders = orders.filter((o) => o.status === "pending");
+  const transferPending = pendingOrders.filter(
+    (o) => o.payment_method === "bank_transfer"
+  );
   const lowStockProducts = products.filter(
     (p) => p.is_active && p.stock <= LOW_STOCK_THRESHOLD
   );
+  const outOfStockCount = products.filter(
+    (p) => p.is_active && p.stock === 0
+  ).length;
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold text-stone-900">Tổng quan</h1>
         <p className="mt-1 text-sm text-stone-600">
-          Theo dõi nhanh doanh thu, đơn cần duyệt và tồn kho sản phẩm.
+          Theo dõi nhanh doanh thu, đơn cần duyệt, khách hàng và tồn kho sản phẩm.
         </p>
       </div>
 
       {/* KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="border border-stone-200 bg-white p-5">
           <p className="text-xs text-stone-500">Tổng doanh thu (đơn hoàn tất)</p>
           <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
@@ -58,31 +88,49 @@ export default async function AdminOverviewPage() {
         </div>
 
         <div className="border border-stone-200 bg-white p-5">
-          <p className="text-xs text-stone-500">Tổng số đơn hàng</p>
-          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
-            {totalOrders}
-          </p>
-        </div>
-
-        <div className="border border-stone-200 bg-white p-5">
-          <p className="text-xs text-stone-500">Đơn chờ duyệt</p>
+          <p className="text-xs text-stone-500">Đơn chờ duyệt / Tổng đơn</p>
           <p className="mt-2 text-2xl font-semibold text-[#722F37] tabular-nums">
-            {pendingOrders.length}
+            {pendingOrders.length}{" "}
+            <span className="text-base font-normal text-stone-400">
+              / {totalOrders}
+            </span>
           </p>
         </div>
 
         <div className="border border-stone-200 bg-white p-5">
           <p className="text-xs text-stone-500">
-            Sản phẩm sắp hết hàng (≤ {LOW_STOCK_THRESHOLD})
+            Đơn chuyển khoản chờ đối soát
+          </p>
+          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
+            {transferPending.length}
+          </p>
+        </div>
+
+        <div className="border border-stone-200 bg-white p-5">
+          <p className="text-xs text-stone-500">
+            Sắp hết hàng (≤ {LOW_STOCK_THRESHOLD} chai)
           </p>
           <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
             {lowStockProducts.length}
           </p>
         </div>
+
+        <div className="border border-stone-200 bg-white p-5">
+          <p className="text-xs text-stone-500">Sản phẩm đã hết hàng</p>
+          <p className="mt-2 text-2xl font-semibold text-red-700 tabular-nums">
+            {outOfStockCount}
+          </p>
+        </div>
+
+        <div className="border border-stone-200 bg-white p-5">
+          <p className="text-xs text-stone-500">Tổng tài khoản đã đăng ký</p>
+          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
+            {customerCount}
+          </p>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Pending orders */}
         <section className="border border-stone-200 bg-white p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-stone-900">
@@ -113,6 +161,7 @@ export default async function AdminOverviewPage() {
                     </p>
                     <p className="text-xs text-stone-500">
                       {order.customer_name} · {ORDER_STATUS_LABELS[order.status]}
+                      {order.transfer_bill_url ? " · Có bill" : ""}
                     </p>
                   </div>
                   <span className="font-medium text-stone-900 tabular-nums">
@@ -124,7 +173,6 @@ export default async function AdminOverviewPage() {
           )}
         </section>
 
-        {/* Low stock */}
         <section className="border border-stone-200 bg-white p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-stone-900">

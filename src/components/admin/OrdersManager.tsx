@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ALLOWED_STATUS_TRANSITIONS,
   formatVnd,
+  INPUT_LIMITS,
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
 } from "@/lib/domain";
-import type { Order, OrderStatus } from "@/types";
+import type { Order, OrderStatus, PaymentMethod } from "@/types";
 
 const FILTER_OPTIONS: Array<{ value: "all" | OrderStatus; label: string }> = [
   { value: "all", label: "Tất cả" },
@@ -21,14 +22,32 @@ const FILTER_OPTIONS: Array<{ value: "all" | OrderStatus; label: string }> = [
 export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
+  const [paymentFilter, setPaymentFilter] = useState<"all" | PaymentMethod>("all");
+  const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(
     initialOrders[0]?.id ?? null
   );
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const visibleOrders =
-    filter === "all" ? orders : orders.filter((o) => o.status === filter);
+  const visibleOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (filter !== "all" && o.status !== filter) return false;
+      if (paymentFilter !== "all" && o.payment_method !== paymentFilter) {
+        return false;
+      }
+      if (
+        q &&
+        !o.order_code.toLowerCase().includes(q) &&
+        !o.customer_name.toLowerCase().includes(q) &&
+        !o.customer_phone.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [orders, filter, paymentFilter, search]);
 
   const selectedOrder =
     visibleOrders.find((o) => o.id === selectedId) ?? visibleOrders[0] ?? null;
@@ -59,21 +78,51 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-2">
-        {FILTER_OPTIONS.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => setFilter(opt.value)}
-            className={`border px-3 py-1.5 text-xs font-medium ${
-              filter === opt.value
-                ? "border-[#722F37] bg-[#722F37] text-white"
-                : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
-            }`}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {FILTER_OPTIONS.map((opt) => {
+            const count =
+              opt.value === "all"
+                ? orders.length
+                : orders.filter((o) => o.status === opt.value).length;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setFilter(opt.value)}
+                className={`border px-3 py-1.5 text-xs font-medium ${filter === opt.value
+                    ? "border-[#722F37] bg-[#722F37] text-white"
+                    : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+                  }`}
+              >
+                {opt.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            maxLength={60}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm mã đơn, tên hoặc SĐT..."
+            className="w-56 border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
+          />
+          <select
+            aria-label="Lọc theo phương thức thanh toán"
+            value={paymentFilter}
+            onChange={(e) =>
+              setPaymentFilter(e.target.value as "all" | PaymentMethod)
+            }
+            className="border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
           >
-            {opt.label}
-          </button>
-        ))}
+            <option value="all">Mọi thanh toán</option>
+            <option value="cod">COD</option>
+            <option value="bank_transfer">Chuyển khoản</option>
+          </select>
+        </div>
       </div>
 
       {error && (
@@ -84,11 +133,10 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
 
       {visibleOrders.length === 0 ? (
         <div className="border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
-          Không có đơn hàng nào trong trạng thái này.
+          Không tìm thấy đơn hàng nào phù hợp.
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-5">
-          {/* Orders table */}
           <div className="overflow-x-auto border border-stone-200 bg-white lg:col-span-3">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
@@ -106,9 +154,8 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
                     <tr
                       key={order.id}
                       onClick={() => setSelectedId(order.id)}
-                      className={`cursor-pointer ${
-                        isSelected ? "bg-stone-100" : "hover:bg-stone-50"
-                      }`}
+                      className={`cursor-pointer ${isSelected ? "bg-stone-100" : "hover:bg-stone-50"
+                        }`}
                     >
                       <td className="px-4 py-3 font-medium text-stone-900 tabular-nums">
                         {order.order_code}
@@ -140,7 +187,6 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
             </table>
           </div>
 
-          {/* Selected order detail */}
           {selectedOrder && (
             <div className="h-fit border border-stone-200 bg-white p-5 lg:col-span-2">
               <div className="flex items-start justify-between gap-2">
@@ -291,11 +337,10 @@ export function OrdersManager({ initialOrders }: { initialOrders: Order[] }) {
                           onClick={() =>
                             handleStatusChange(selectedOrder.id, next)
                           }
-                          className={`px-3 py-1.5 text-xs font-medium ${
-                            next === "cancelled"
-                              ? "border border-stone-300 text-stone-700 hover:bg-stone-100"
-                              : "bg-[#722F37] text-white hover:bg-[#5c252c]"
-                          } disabled:opacity-50`}
+                          className={`px-3 py-1.5 text-xs font-medium ${next === "cancelled"
+                              ? "btn-secondary"
+                              : "btn-primary"
+                            } disabled:opacity-50`}
                         >
                           {ORDER_STATUS_LABELS[next]}
                         </button>

@@ -9,9 +9,12 @@ import {
   generateOrderCode,
   slugify,
   STANDARD_SHIPPING_FEE,
+  validateCategoryFields,
   validateCheckoutInput,
   validateProductFields,
+  validateStrongPassword,
   validateTransferBillPath,
+  validateUsername,
   validateVietnamesePhone,
 } from "./domain.ts";
 
@@ -60,11 +63,25 @@ test("Vietnamese phone validator accepts valid prefixes and rejects invalid numb
   assert.equal(validateVietnamesePhone("0791234567"), null);
   assert.equal(validateVietnamesePhone("0581234567"), null);
 
-  assert.ok(validateVietnamesePhone("0123456789")); // đầu số cũ không hợp lệ
-  assert.ok(validateVietnamesePhone("0281234567")); // không phải di động
-  assert.ok(validateVietnamesePhone("090123456"));  // thiếu số
-  assert.ok(validateVietnamesePhone("09012345678")); // thừa số
+  assert.ok(validateVietnamesePhone("0123456789"));
+  assert.ok(validateVietnamesePhone("0281234567"));
+  assert.ok(validateVietnamesePhone("090123456"));
+  assert.ok(validateVietnamesePhone("09012345678"));
   assert.ok(validateVietnamesePhone("abc1234567"));
+});
+
+test("username and strong password validators enforce security rules and limits", () => {
+  assert.equal(validateUsername("tung_wine01"), null);
+  assert.ok(validateUsername("ab"));
+  assert.ok(validateUsername("ten co dau"));
+  assert.ok(validateUsername("a".repeat(25)));
+
+  assert.equal(validateStrongPassword("Wine@2026"), null);
+  assert.ok(validateStrongPassword("Short1!"));
+  assert.ok(validateStrongPassword("alllowercase1!"));
+  assert.ok(validateStrongPassword("ALLUPPERCASE1!"));
+  assert.ok(validateStrongPassword("NoSpecialChar1"));
+  assert.ok(validateStrongPassword("NoDigitChar!"));
 });
 
 test("order code matches WL-YYYYMMDD-XXXX format", () => {
@@ -83,13 +100,14 @@ test("order status transitions enforce workflow boundaries", () => {
   assert.equal(canTransitionOrderStatus("cancelled", "pending"), false);
 });
 
-test("checkout validation catches invalid inputs and accepts valid payload", () => {
+test("checkout validation catches invalid inputs, char limits, and accepts valid payload", () => {
   assert.ok(validateCheckoutInput({ customer_name: "A" }));
   assert.ok(
     validateCheckoutInput({
       customer_name: "Nguyen Van A",
-      customer_phone: "0123456789",
+      customer_phone: "0901234567",
       shipping_address: "12 Nguyen Hue, Quan 1, TP.HCM",
+      note: "x".repeat(201),
       payment_method: "cod",
       items: [{ product_id: "p1", quantity: 1 }],
     })
@@ -106,7 +124,7 @@ test("checkout validation catches invalid inputs and accepts valid payload", () 
   );
 });
 
-test("product field validator catches bad numbers and URLs", () => {
+test("product and category field validators enforce bounds and character limits", () => {
   const bad = validateProductFields({
     name: "A",
     category_id: "",
@@ -116,6 +134,7 @@ test("product field validator catches bad numbers and URLs", () => {
     price: 500,
     stock: -1,
     image_url: "ftp://bad.example/img.png",
+    tasting_notes: "a".repeat(501),
   });
   assert.ok(bad.name);
   assert.ok(bad.category_id);
@@ -125,6 +144,7 @@ test("product field validator catches bad numbers and URLs", () => {
   assert.ok(bad.price);
   assert.ok(bad.stock);
   assert.ok(bad.image_url);
+  assert.ok(bad.tasting_notes);
 
   const ok = validateProductFields({
     name: "Bordeaux Reserve",
@@ -137,6 +157,12 @@ test("product field validator catches bad numbers and URLs", () => {
     image_url: "https://example.com/wine.jpg",
   });
   assert.equal(Object.keys(ok).length, 0);
+
+  assert.ok(validateCategoryFields({ name: "A" }).name);
+  assert.equal(
+    Object.keys(validateCategoryFields({ name: "Vang hồng", sort_order: 5 })).length,
+    0
+  );
 });
 
 test("transfer bill path validator accepts storage paths and rejects arbitrary URLs", () => {

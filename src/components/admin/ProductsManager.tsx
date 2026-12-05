@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   formatVnd,
+  INPUT_LIMITS,
   validateProductFields,
   type ProductFieldErrors,
 } from "@/lib/domain";
@@ -50,10 +51,27 @@ export function ProductsManager({
   categories: Category[];
 }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [editing, setEditing] = useState<ProductFormState | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ProductFieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const visibleProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      if (categoryFilter && p.category_id !== categoryFilter) return false;
+      if (
+        q &&
+        !p.name.toLowerCase().includes(q) &&
+        !p.origin.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [products, search, categoryFilter]);
 
   function openCreate() {
     setError(null);
@@ -139,6 +157,25 @@ export function ProductsManager({
     }
   }
 
+  async function handleQuickStock(product: Product, delta: number) {
+    const nextStock = Math.max(0, product.stock + delta);
+    if (nextStock === product.stock) return;
+    setError(null);
+    const res = await fetch(`/api/admin/products/${product.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stock: nextStock }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      setError(body.error ?? "Không thể cập nhật tồn kho.");
+      return;
+    }
+    setProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? (body.product as Product) : p))
+    );
+  }
+
   async function handleToggleActive(product: Product) {
     setError(null);
     const res = await fetch(`/api/admin/products/${product.id}`, {
@@ -177,10 +214,34 @@ export function ProductsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-stone-500 tabular-nums">
-          Tổng {products.length} sản phẩm
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            maxLength={INPUT_LIMITS.searchMax}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm tên rượu hoặc xuất xứ..."
+            className="w-56 border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
+          />
+          <select
+            aria-label="Lọc theo danh mục"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
+          >
+            <option value="">Tất cả loại rượu</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-stone-500 tabular-nums">
+            ({visibleProducts.length}/{products.length})
+          </span>
+        </div>
+
         <button
           type="button"
           onClick={openCreate}
@@ -218,10 +279,11 @@ export function ProductsManager({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-stone-700">
-                Tên sản phẩm *
+                Tên sản phẩm * ({editing.name.length}/{INPUT_LIMITS.productNameMax})
               </label>
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.productNameMax}
                 value={editing.name}
                 onChange={(e) => {
                   setEditing({ ...editing, name: e.target.value });
@@ -262,10 +324,11 @@ export function ProductsManager({
 
             <div>
               <label className="block text-xs font-medium text-stone-700">
-                Xuất xứ *
+                Xuất xứ * ({editing.origin.length}/{INPUT_LIMITS.originMax})
               </label>
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.originMax}
                 value={editing.origin}
                 onChange={(e) => {
                   setEditing({ ...editing, origin: e.target.value });
@@ -286,6 +349,7 @@ export function ProductsManager({
               <input
                 type="number"
                 min={1000}
+                max={500000000}
                 step={1000}
                 value={editing.price}
                 onChange={(e) => {
@@ -306,6 +370,7 @@ export function ProductsManager({
               <input
                 type="number"
                 min={0}
+                max={100000}
                 value={editing.stock}
                 onChange={(e) => {
                   setEditing({ ...editing, stock: e.target.value });
@@ -366,10 +431,11 @@ export function ProductsManager({
 
           <div>
             <label className="block text-xs font-medium text-stone-700">
-              URL ảnh sản phẩm (tùy chọn)
+              URL ảnh sản phẩm (tùy chọn · tối đa {INPUT_LIMITS.imageUrlMax} ký tự)
             </label>
             <input
               type="url"
+              maxLength={INPUT_LIMITS.imageUrlMax}
               value={editing.image_url}
               onChange={(e) => {
                 setEditing({ ...editing, image_url: e.target.value });
@@ -386,44 +452,68 @@ export function ProductsManager({
           <div className="grid gap-4 md:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-stone-700">
-                Mô tả hương vị
+                Mô tả hương vị ({editing.tasting_notes.length}/
+                {INPUT_LIMITS.tastingNotesMax})
               </label>
               <textarea
                 rows={3}
+                maxLength={INPUT_LIMITS.tastingNotesMax}
                 value={editing.tasting_notes}
-                onChange={(e) =>
-                  setEditing({ ...editing, tasting_notes: e.target.value })
-                }
-                className="mt-1 w-full border border-stone-300 px-3 py-2 text-sm focus:border-stone-600 focus:outline-none"
+                onChange={(e) => {
+                  setEditing({ ...editing, tasting_notes: e.target.value });
+                  setFieldErrors((p) => ({ ...p, tasting_notes: undefined }));
+                }}
+                className={inputClass(fieldErrors.tasting_notes)}
               />
+              {fieldErrors.tasting_notes && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.tasting_notes}
+                </p>
+              )}
             </div>
 
             <div>
               <label className="block text-xs font-medium text-stone-700">
-                Kết hợp món ăn
+                Kết hợp món ăn ({editing.food_pairing.length}/
+                {INPUT_LIMITS.foodPairingMax})
               </label>
               <textarea
                 rows={3}
+                maxLength={INPUT_LIMITS.foodPairingMax}
                 value={editing.food_pairing}
-                onChange={(e) =>
-                  setEditing({ ...editing, food_pairing: e.target.value })
-                }
-                className="mt-1 w-full border border-stone-300 px-3 py-2 text-sm focus:border-stone-600 focus:outline-none"
+                onChange={(e) => {
+                  setEditing({ ...editing, food_pairing: e.target.value });
+                  setFieldErrors((p) => ({ ...p, food_pairing: undefined }));
+                }}
+                className={inputClass(fieldErrors.food_pairing)}
               />
+              {fieldErrors.food_pairing && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.food_pairing}
+                </p>
+              )}
             </div>
 
             <div>
               <label className="block text-xs font-medium text-stone-700">
-                Hướng dẫn bảo quản
+                Hướng dẫn bảo quản ({editing.storage_guide.length}/
+                {INPUT_LIMITS.storageGuideMax})
               </label>
               <textarea
                 rows={3}
+                maxLength={INPUT_LIMITS.storageGuideMax}
                 value={editing.storage_guide}
-                onChange={(e) =>
-                  setEditing({ ...editing, storage_guide: e.target.value })
-                }
-                className="mt-1 w-full border border-stone-300 px-3 py-2 text-sm focus:border-stone-600 focus:outline-none"
+                onChange={(e) => {
+                  setEditing({ ...editing, storage_guide: e.target.value });
+                  setFieldErrors((p) => ({ ...p, storage_guide: undefined }));
+                }}
+                className={inputClass(fieldErrors.storage_guide)}
               />
+              {fieldErrors.storage_guide && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.storage_guide}
+                </p>
+              )}
             </div>
           </div>
 
@@ -471,7 +561,7 @@ export function ProductsManager({
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
-            {products.map((product) => (
+            {visibleProducts.map((product) => (
               <tr key={product.id} className="hover:bg-stone-50">
                 <td className="px-4 py-3">
                   <p className="font-medium text-stone-900">{product.name}</p>
@@ -485,7 +575,30 @@ export function ProductsManager({
                 <td className="px-4 py-3 font-medium tabular-nums">
                   {formatVnd(product.price)}
                 </td>
-                <td className="px-4 py-3 tabular-nums">{product.stock}</td>
+                <td className="px-4 py-3">
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleQuickStock(product, -1)}
+                      disabled={product.stock <= 0}
+                      aria-label="Giảm 1 tồn kho"
+                      className="h-6 w-6 border border-stone-300 bg-white text-xs hover:bg-stone-100 disabled:text-stone-300"
+                    >
+                      −
+                    </button>
+                    <span className="w-8 text-center text-xs font-medium tabular-nums">
+                      {product.stock}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickStock(product, 1)}
+                      aria-label="Tăng 1 tồn kho"
+                      className="h-6 w-6 border border-stone-300 bg-white text-xs hover:bg-stone-100"
+                    >
+                      +
+                    </button>
+                  </div>
+                </td>
                 <td className="px-4 py-3 text-xs">
                   <button
                     type="button"

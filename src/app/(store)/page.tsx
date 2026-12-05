@@ -1,94 +1,52 @@
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { getCategories, getProducts } from "@/lib/data";
-import {
-  createServerSupabase,
-  isSupabaseConfigured,
-} from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Dán link ảnh nền trang chủ vào chuỗi bên dưới (hoặc đặt NEXT_PUBLIC_HERO_IMAGE_URL trong .env.local)
+// Có thể ghi đè ảnh nền banner bằng NEXT_PUBLIC_HERO_IMAGE_URL trong .env.local
 const HERO_IMAGE_URL =
-  process.env.NEXT_PUBLIC_HERO_IMAGE_URL?.trim() || "";
+  process.env.NEXT_PUBLIC_HERO_IMAGE_URL?.trim() || "/images/hero-banner.jpg";
 
 export default async function HomePage() {
   const [categories, products] = await Promise.all([
     getCategories(),
     getProducts(),
   ]);
-  let isSignedIn = false;
-  if (isSupabaseConfigured()) {
-    const supabase = await createServerSupabase();
-    const { data } = await supabase.auth.getUser();
-    isSignedIn = Boolean(data.user);
-  }
   const featured = products.filter((p) => p.stock > 0).slice(0, 4);
 
   return (
     <div>
       {/* Hero banner */}
       <section className="relative overflow-hidden border-b border-stone-200 bg-stone-900 text-white">
-        {HERO_IMAGE_URL ? (
-          <>
-            <img
-              src={HERO_IMAGE_URL}
-              alt="WineLite banner"
-              className="absolute inset-0 h-full w-full object-cover object-center"
-            />
-            <div
-              className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/60 to-stone-950/30"
-              aria-hidden="true"
-            />
-          </>
-        ) : (
-          <div
-            className="absolute inset-0 bg-gradient-to-br from-stone-900 via-[#2a181b] to-stone-800"
-            aria-hidden="true"
-          />
-        )}
+        <img
+          src={HERO_IMAGE_URL}
+          alt="WineLite — Bộ sưu tập rượu vang & rượu mạnh tuyển chọn"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/55 to-stone-950/20"
+          aria-hidden="true"
+        />
 
-        <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-          <div className="max-w-2xl">
+        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+          <div className="max-w-xl">
             <p className="text-xs uppercase tracking-widest text-stone-300">
-              WineLite · Danh mục tuyển chọn
+              WineLite · Bộ sưu tập tuyển chọn
             </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Chọn đúng chai rượu, không rườm rà.
+            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
+              Hương vị nguyên bản cho những khoảnh khắc đáng nhớ.
             </h1>
             <p className="mt-4 text-base leading-relaxed text-stone-200">
-              WineLite tuyển chọn vang đỏ, vang trắng, whisky, gin và rượu trái
-              cây dễ uống với thông tin minh bạch về xuất xứ, nồng độ cồn, hương
-              vị và gợi ý kết hợp món ăn.
+              Vang đỏ, vang trắng, whisky và rượu mạnh tuyển chọn với nguồn gốc
+              minh bạch, mô tả hương vị chuẩn xác và bảo quản đúng nhiệt độ.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-8">
               <Link
                 href="/menu"
-                className="btn-primary px-5 py-2.5 text-sm font-medium"
+                className="btn-primary inline-block px-7 py-3 text-sm font-medium"
               >
-                Xem Menu rượu
-              </Link>
-              {!isSignedIn && (
-                <>
-                  <Link
-                    href="/register"
-                    className="border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-medium text-white hover:border-white hover:bg-white hover:text-stone-900 active:scale-[0.98]"
-                  >
-                    Đăng ký tài khoản
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-medium text-white hover:border-white hover:bg-white hover:text-stone-900 active:scale-[0.98]"
-                  >
-                    Đăng nhập
-                  </Link>
-                </>
-              )}
-              <Link
-                href="/support"
-                className="border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-medium text-white hover:border-white hover:bg-white hover:text-stone-900 active:scale-[0.98]"
-              >
-                Hỗ trợ &amp; FAQ
+                Mua ngay
               </Link>
             </div>
           </div>

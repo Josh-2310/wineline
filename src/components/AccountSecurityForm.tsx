@@ -2,6 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { PasswordInput } from "@/components/PasswordInput";
+import {
+  INPUT_LIMITS,
+  inspectPassword,
+  validateStrongPassword,
+} from "@/lib/domain";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 export function AccountSecurityForm() {
@@ -16,15 +22,16 @@ export function AccountSecurityForm() {
   const [success, setSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const pwRules = inspectPassword(newPassword);
+
   async function handleChangePassword(e: FormEvent) {
     e.preventDefault();
     setServerError(null);
     setSuccess(null);
 
     const nextErrors: { newPassword?: string; confirmPassword?: string } = {};
-    if (newPassword.length < 6) {
-      nextErrors.newPassword = "Mật khẩu mới phải có ít nhất 6 ký tự.";
-    }
+    const pwErr = validateStrongPassword(newPassword);
+    if (pwErr) nextErrors.newPassword = pwErr;
     if (confirmPassword !== newPassword) {
       nextErrors.confirmPassword = "Mật khẩu xác nhận không khớp.";
     }
@@ -69,44 +76,63 @@ export function AccountSecurityForm() {
         <h2 className="text-base font-semibold text-stone-900">Đổi mật khẩu</h2>
 
         <div>
-          <label className="block text-xs font-medium text-stone-700">
+          <label
+            htmlFor="acc-new-pw"
+            className="block text-xs font-medium text-stone-700"
+          >
             Mật khẩu mới *
           </label>
-          <input
-            type="password"
+          <PasswordInput
+            id="acc-new-pw"
             value={newPassword}
-            onChange={(e) => {
-              setNewPassword(e.target.value);
+            maxLength={INPUT_LIMITS.passwordMax}
+            autoComplete="new-password"
+            placeholder="Tối thiểu 8 ký tự"
+            hasError={Boolean(fieldErrors.newPassword)}
+            onChange={(val) => {
+              setNewPassword(val);
               setFieldErrors((prev) => ({ ...prev, newPassword: undefined }));
             }}
-            placeholder="Tối thiểu 6 ký tự"
-            className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none ${
-              fieldErrors.newPassword
-                ? "border-red-500"
-                : "border-stone-300 focus:border-stone-600"
-            }`}
           />
+          <ul className="mt-2 grid grid-cols-2 gap-1 text-[11px]">
+            <li className={pwRules.minLength ? "text-emerald-700" : "text-stone-500"}>
+              {pwRules.minLength ? "✓" : "○"} 8–{INPUT_LIMITS.passwordMax} ký tự
+            </li>
+            <li className={pwRules.hasUpper ? "text-emerald-700" : "text-stone-500"}>
+              {pwRules.hasUpper ? "✓" : "○"} Có chữ hoa
+            </li>
+            <li className={pwRules.hasLower ? "text-emerald-700" : "text-stone-500"}>
+              {pwRules.hasLower ? "✓" : "○"} Có chữ thường
+            </li>
+            <li className={pwRules.hasDigit ? "text-emerald-700" : "text-stone-500"}>
+              {pwRules.hasDigit ? "✓" : "○"} Có chữ số
+            </li>
+            <li className={pwRules.hasSpecial ? "text-emerald-700" : "text-stone-500"}>
+              {pwRules.hasSpecial ? "✓" : "○"} Có ký tự đặc biệt
+            </li>
+          </ul>
           {fieldErrors.newPassword && (
             <p className="mt-1 text-xs text-red-700">{fieldErrors.newPassword}</p>
           )}
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-stone-700">
+          <label
+            htmlFor="acc-confirm-pw"
+            className="block text-xs font-medium text-stone-700"
+          >
             Nhập lại mật khẩu mới *
           </label>
-          <input
-            type="password"
+          <PasswordInput
+            id="acc-confirm-pw"
             value={confirmPassword}
-            onChange={(e) => {
-              setConfirmPassword(e.target.value);
+            maxLength={INPUT_LIMITS.passwordMax}
+            autoComplete="new-password"
+            hasError={Boolean(fieldErrors.confirmPassword)}
+            onChange={(val) => {
+              setConfirmPassword(val);
               setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
             }}
-            className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none ${
-              fieldErrors.confirmPassword
-                ? "border-red-500"
-                : "border-stone-300 focus:border-stone-600"
-            }`}
           />
           {fieldErrors.confirmPassword && (
             <p className="mt-1 text-xs text-red-700">

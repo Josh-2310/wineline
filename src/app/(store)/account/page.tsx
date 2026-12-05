@@ -33,7 +33,7 @@ export default async function AccountPage() {
   const [{ data: profile }, { data: ordersData }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, email, full_name, role, membership_tier, created_at")
+      .select("id, email, username, full_name, role, membership_tier, created_at")
       .eq("id", user.id)
       .single(),
     supabase
@@ -87,6 +87,11 @@ export default async function AccountPage() {
               <p className="mt-2 text-lg font-semibold text-stone-900">
                 {fullName}
               </p>
+              {profile?.username && (
+                <p className="mt-0.5 text-xs font-medium text-stone-500">
+                  @{profile.username}
+                </p>
+              )}
               <p className="mt-0.5 text-sm text-stone-600">{user.email}</p>
               <p className="mt-3 text-xs text-stone-500">
                 Tham gia:{" "}

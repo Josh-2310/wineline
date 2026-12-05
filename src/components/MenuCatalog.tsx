@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ProductCard } from "./ProductCard";
-import { formatVnd } from "@/lib/domain";
+import { formatVnd, INPUT_LIMITS } from "@/lib/domain";
 import type { Category, Product } from "@/types";
 
 interface MenuCatalogProps {
@@ -141,6 +141,7 @@ export function MenuCatalog({
           <input
             id="menu-search"
             type="search"
+            maxLength={INPUT_LIMITS.searchMax}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Nhập tên rượu..."

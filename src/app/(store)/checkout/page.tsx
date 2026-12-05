@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useCart } from "@/components/CartProvider";
 import {
   formatVnd,
+  INPUT_LIMITS,
   MEMBERSHIP_CONFIG,
   validateCheckoutFields,
   type CheckoutFieldErrors,
@@ -25,6 +27,7 @@ const MAX_BILL_SIZE = 5 * 1024 * 1024;
 const ALLOWED_BILL_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const {
     items,
     ready,
@@ -121,6 +124,10 @@ export default function CheckoutPage() {
           method: "POST",
           body: fd,
         });
+        if (uploadRes.status === 401) {
+          router.push("/login?next=/checkout");
+          return;
+        }
         const uploadBody = await uploadRes.json();
         if (!uploadRes.ok) {
           setBillError(
@@ -139,6 +146,11 @@ export default function CheckoutPage() {
           transfer_bill_url: transferBillPath,
         }),
       });
+
+      if (res.status === 401) {
+        router.push("/login?next=/checkout");
+        return;
+      }
 
       const body = await res.json();
       if (!res.ok) {
@@ -292,10 +304,11 @@ export default function CheckoutPage() {
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-stone-700">
-                  Họ và tên *
+                  Họ và tên * ({customerName.length}/{INPUT_LIMITS.fullNameMax})
                 </label>
                 <input
                   type="text"
+                  maxLength={INPUT_LIMITS.fullNameMax}
                   value={customerName}
                   onChange={(e) => {
                     setCustomerName(e.target.value);
@@ -313,11 +326,12 @@ export default function CheckoutPage() {
 
               <div>
                 <label className="block text-xs font-medium text-stone-700">
-                  Số điện thoại Việt Nam *
+                  Số điện thoại Việt Nam * ({customerPhone.length}/{INPUT_LIMITS.phoneMax})
                 </label>
                 <input
                   type="tel"
                   inputMode="tel"
+                  maxLength={INPUT_LIMITS.phoneMax}
                   value={customerPhone}
                   onChange={(e) => {
                     setCustomerPhone(e.target.value);
@@ -336,10 +350,11 @@ export default function CheckoutPage() {
 
             <div className="mt-4">
               <label className="block text-xs font-medium text-stone-700">
-                Địa chỉ giao hàng *
+                Địa chỉ giao hàng * ({shippingAddress.length}/{INPUT_LIMITS.addressMax})
               </label>
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.addressMax}
                 value={shippingAddress}
                 onChange={(e) => {
                   setShippingAddress(e.target.value);
@@ -357,10 +372,11 @@ export default function CheckoutPage() {
 
             <div className="mt-4">
               <label className="block text-xs font-medium text-stone-700">
-                Ghi chú giao hàng (tùy chọn, tối đa 300 ký tự)
+                Ghi chú giao hàng (tùy chọn · {note.length}/{INPUT_LIMITS.noteMax})
               </label>
               <textarea
                 rows={3}
+                maxLength={INPUT_LIMITS.noteMax}
                 value={note}
                 onChange={(e) => {
                   setNote(e.target.value);

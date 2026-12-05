@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
+  createServerSupabase,
   createServiceSupabase,
   isSupabaseConfigured,
 } from "@/lib/supabase/server";
@@ -10,11 +11,9 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
 
 function detectImageExt(bytes: Uint8Array): { ext: string; mime: string } | null {
   if (bytes.length < 12) return null;
-  // JPEG: FF D8 FF
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return { ext: "jpg", mime: "image/jpeg" };
   }
-  // PNG: 89 50 4E 47
   if (
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
@@ -23,7 +22,6 @@ function detectImageExt(bytes: Uint8Array): { ext: string; mime: string } | null
   ) {
     return { ext: "png", mime: "image/png" };
   }
-  // WebP: RIFF....WEBP
   if (
     bytes[0] === 0x52 &&
     bytes[1] === 0x49 &&
@@ -44,6 +42,19 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Chưa cấu hình Supabase Storage trên server." },
       { status: 503 }
+    );
+  }
+
+  // Bắt buộc đăng nhập mới được upload ảnh bill
+  const authClient = await createServerSupabase();
+  const {
+    data: { user },
+  } = await authClient.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập trước khi tải lên ảnh bill." },
+      { status: 401 }
     );
   }
 
@@ -83,7 +94,7 @@ export async function POST(request: Request) {
 
   const now = new Date();
   const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-  const path = `bills/${ymd}/${randomUUID()}.${detected.ext}`;
+  const path = `bills/${user.id}/${ymd}/${randomUUID()}.${detected.ext}`;
 
   const supabase = createServiceSupabase();
   let uploadResult = await supabase.storage.from(BUCKET).upload(path, buffer, {
@@ -91,7 +102,6 @@ export async function POST(request: Request) {
     upsert: false,
   });
 
-  // Tự tạo bucket riêng tư nếu chưa được khởi tạo
   if (
     uploadResult.error &&
     /bucket.*not found/i.test(uploadResult.error.message)

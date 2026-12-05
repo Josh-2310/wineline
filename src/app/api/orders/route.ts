@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   generateOrderCode,
+  isValidUuid,
   normalizePhone,
   validateCheckoutFields,
   type CheckoutInput,
@@ -13,6 +14,29 @@ import {
 } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return NextResponse.json(
+      {
+        error:
+          "Chưa cấu hình kết nối Supabase (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
+      },
+      { status: 503 }
+    );
+  }
+
+  // Bắt buộc người dùng đăng nhập mới được thao tác đặt hàng/thanh toán
+  const authClient = await createServerSupabase();
+  const {
+    data: { user },
+  } = await authClient.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập tài khoản trước khi thanh toán." },
+      { status: 401 }
+    );
+  }
+
   let payload: Partial<CheckoutInput>;
   try {
     payload = await request.json();
@@ -32,37 +56,37 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  for (const item of payload.items ?? []) {
+    if (!isValidUuid(item.product_id)) {
+      return NextResponse.json(
+        { error: "Mã sản phẩm không hợp lệ." },
+        { status: 400 }
+      );
+    }
+  }
+
+  // Chống IDOR: user chỉ được đính kèm ảnh bill do chính mình upload
+  const billPath =
+    payload.payment_method === "bank_transfer"
+      ? (payload.transfer_bill_url ?? null)
+      : null;
+
+  if (billPath && !billPath.startsWith(`bills/${user.id}/`)) {
     return NextResponse.json(
-      {
-        error:
-          "Chưa cấu hình kết nối Supabase (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
-      },
-      { status: 503 }
+      { error: "Ảnh bill chuyển khoản không thuộc phiên người dùng hiện tại." },
+      { status: 403 }
     );
   }
 
-  // Lấy user & hạng thành viên từ session phía server (không tin giá trị từ client)
-  let userId: string | null = null;
+  // Lấy hạng thành viên từ session phía server (không tin giá trị từ client)
   let membershipTier: MembershipTier = "member";
-  try {
-    const authClient = await createServerSupabase();
-    const {
-      data: { user },
-    } = await authClient.auth.getUser();
-    if (user) {
-      userId = user.id;
-      const { data: profile } = await authClient
-        .from("profiles")
-        .select("membership_tier")
-        .eq("id", user.id)
-        .single();
-      if (profile?.membership_tier === "vip" || profile?.membership_tier === "svip") {
-        membershipTier = profile.membership_tier;
-      }
-    }
-  } catch {
-    // Guest checkout
+  const { data: profile } = await authClient
+    .from("profiles")
+    .select("membership_tier")
+    .eq("id", user.id)
+    .single();
+  if (profile?.membership_tier === "vip" || profile?.membership_tier === "svip") {
+    membershipTier = profile.membership_tier;
   }
 
   const supabase = createServiceSupabase();
@@ -76,12 +100,9 @@ export async function POST(request: Request) {
     p_note: (payload.note ?? "").trim(),
     p_payment_method: payload.payment_method!,
     p_items: payload.items!,
-    p_user_id: userId,
+    p_user_id: user.id,
     p_membership_tier: membershipTier,
-    p_transfer_bill_url:
-      payload.payment_method === "bank_transfer"
-        ? (payload.transfer_bill_url ?? null)
-        : null,
+    p_transfer_bill_url: billPath,
   });
 
   if (error) {

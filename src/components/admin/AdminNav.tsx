@@ -8,6 +8,8 @@ const LINKS = [
   { href: "/admin", label: "Tổng quan" },
   { href: "/admin/orders", label: "Duyệt đơn" },
   { href: "/admin/products", label: "Sản phẩm" },
+  { href: "/admin/categories", label: "Danh mục" },
+  { href: "/admin/customers", label: "Khách hàng" },
   { href: "/admin/revenue", label: "Doanh thu" },
 ];
 

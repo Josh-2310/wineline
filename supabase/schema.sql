@@ -1,17 +1,29 @@
--- WineLite Supabase Schema
--- Chay file nay trong Supabase Dashboard -> SQL Editor
+-- WineLite Supabase Schema (Tổng hợp đầy đủ & an toàn khi chạy lại nhiều lần)
+-- Chạy file này trong Supabase Dashboard -> SQL Editor
 
 create extension if not exists pgcrypto;
 
--- 1. User / Admin profiles (gan voi auth.users)
+-- 1. User / Admin profiles (gắn với auth.users)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
+  username text,
   full_name text not null default '',
   role text not null default 'customer' check (role in ('customer', 'admin')),
   membership_tier text not null default 'member' check (membership_tier in ('member', 'vip', 'svip')),
   created_at timestamptz not null default now()
 );
+
+alter table public.profiles
+  add column if not exists username text;
+
+alter table public.profiles
+  add column if not exists membership_tier text not null default 'member'
+  check (membership_tier in ('member', 'vip', 'svip'));
+
+create unique index if not exists idx_profiles_username_lower
+  on public.profiles (lower(username))
+  where username is not null;
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -19,10 +31,19 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_username text := nullif(trim(coalesce(new.raw_user_meta_data->>'username', '')), '');
 begin
-  insert into public.profiles (id, email, full_name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', ''))
-  on conflict (id) do nothing;
+  insert into public.profiles (id, email, full_name, username)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    case when v_username is not null then lower(v_username) else null end
+  )
+  on conflict (id) do update
+    set full_name = coalesce(nullif(excluded.full_name, ''), public.profiles.full_name),
+        username = coalesce(public.profiles.username, excluded.username);
   return new;
 end;
 $$;
@@ -82,22 +103,36 @@ create index if not exists idx_products_origin on public.products(origin);
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   order_code text not null unique,
+  user_id uuid references auth.users(id) on delete set null,
   customer_name text not null,
   customer_phone text not null,
   shipping_address text not null,
   note text not null default '',
   payment_method text not null check (payment_method in ('cod', 'bank_transfer')),
+  transfer_bill_url text,
   status text not null default 'pending'
     check (status in ('pending', 'confirmed', 'processing', 'completed', 'cancelled')),
   subtotal integer not null check (subtotal >= 0),
+  discount_amount integer not null default 0 check (discount_amount >= 0),
   shipping_fee integer not null default 0 check (shipping_fee >= 0),
   total integer not null check (total >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
+alter table public.orders
+  add column if not exists user_id uuid references auth.users(id) on delete set null;
+
+alter table public.orders
+  add column if not exists discount_amount integer not null default 0
+  check (discount_amount >= 0);
+
+alter table public.orders
+  add column if not exists transfer_bill_url text;
+
 create index if not exists idx_orders_status on public.orders(status);
 create index if not exists idx_orders_created_at on public.orders(created_at desc);
+create index if not exists idx_orders_user_id on public.orders(user_id);
 
 -- 5. Order Items
 create table if not exists public.order_items (
@@ -133,7 +168,22 @@ create trigger trg_orders_updated
   before update on public.orders
   for each row execute function public.touch_updated_at();
 
--- Atomic checkout RPC: kiem tra ton kho, tru ton kho, tinh tien phia server
+-- 6. Bucket riêng tư lưu ảnh bill chuyển khoản
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'transfer-bills',
+  'transfer-bills',
+  false,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do nothing;
+
+-- 7. Atomic checkout RPC (chỉ cho phép service_role gọi từ API server)
+drop function if exists public.place_order(text, text, text, text, text, text, jsonb);
+drop function if exists public.place_order(text, text, text, text, text, text, jsonb, uuid, text);
+drop function if exists public.place_order(text, text, text, text, text, text, jsonb, uuid, text, text);
+
 create or replace function public.place_order(
   p_order_code text,
   p_customer_name text,
@@ -141,12 +191,16 @@ create or replace function public.place_order(
   p_shipping_address text,
   p_note text,
   p_payment_method text,
-  p_items jsonb
+  p_items jsonb,
+  p_user_id uuid default null,
+  p_membership_tier text default 'member',
+  p_transfer_bill_url text default null
 )
 returns table (
   order_id uuid,
   order_code text,
   subtotal integer,
+  discount_amount integer,
   shipping_fee integer,
   total integer
 )
@@ -157,7 +211,14 @@ as $$
 declare
   v_order_id uuid;
   v_subtotal integer := 0;
+  v_discount integer := 0;
   v_shipping integer := 0;
+  v_tier text := coalesce(p_membership_tier, 'member');
+  v_bill text := case
+    when p_payment_method = 'bank_transfer'
+      then nullif(trim(coalesce(p_transfer_bill_url, '')), '')
+    else null
+  end;
   v_item jsonb;
   v_product record;
   v_qty integer;
@@ -166,13 +227,17 @@ begin
     raise exception 'Giỏ hàng trống';
   end if;
 
+  if v_tier not in ('member', 'vip', 'svip') then
+    v_tier := 'member';
+  end if;
+
   insert into public.orders (
-    order_code, customer_name, customer_phone, shipping_address, note,
-    payment_method, status, subtotal, shipping_fee, total
+    order_code, user_id, customer_name, customer_phone, shipping_address, note,
+    payment_method, transfer_bill_url, status, subtotal, discount_amount, shipping_fee, total
   ) values (
-    p_order_code, trim(p_customer_name), trim(p_customer_phone),
+    p_order_code, p_user_id, trim(p_customer_name), trim(p_customer_phone),
     trim(p_shipping_address), coalesce(trim(p_note), ''),
-    p_payment_method, 'pending', 0, 0, 0
+    p_payment_method, v_bill, 'pending', 0, 0, 0, 0
   )
   returning id into v_order_id;
 
@@ -210,67 +275,108 @@ begin
     v_subtotal := v_subtotal + (v_product.price * v_qty);
   end loop;
 
-  v_shipping := case when v_subtotal >= 1500000 then 0 else 35000 end;
+  v_discount := case
+    when v_tier = 'svip' then round(v_subtotal * 0.15)::integer
+    when v_tier = 'vip' then round(v_subtotal * 0.05)::integer
+    else 0
+  end;
+
+  v_shipping := case
+    when v_tier in ('vip', 'svip') then 0
+    when v_subtotal >= 1500000 then 0
+    else 35000
+  end;
 
   update public.orders
   set subtotal = v_subtotal,
+      discount_amount = v_discount,
       shipping_fee = v_shipping,
-      total = v_subtotal + v_shipping
+      total = greatest(0, v_subtotal - v_discount + v_shipping)
   where id = v_order_id;
 
   return query
-  select v_order_id, p_order_code, v_subtotal, v_shipping, v_subtotal + v_shipping;
+  select v_order_id, p_order_code, v_subtotal, v_discount, v_shipping,
+         greatest(0, v_subtotal - v_discount + v_shipping);
 end;
 $$;
 
--- Row Level Security
+-- 8. Row Level Security
 alter table public.profiles enable row level security;
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 
--- Profiles: user doc profile cua chinh minh, admin doc tat ca
+drop policy if exists "profiles_select_self_or_admin" on public.profiles;
 create policy "profiles_select_self_or_admin"
   on public.profiles for select
   using (auth.uid() = id or public.is_admin());
 
--- Categories: ai cung xem duoc, chi admin sua
+drop policy if exists "categories_select_public" on public.categories;
 create policy "categories_select_public"
   on public.categories for select
   using (true);
 
+drop policy if exists "categories_admin_all" on public.categories;
 create policy "categories_admin_all"
   on public.categories for all
   using (public.is_admin())
   with check (public.is_admin());
 
--- Products: khach xem san pham dang mo ban, admin quan ly tat ca
+drop policy if exists "products_select_active" on public.products;
 create policy "products_select_active"
   on public.products for select
   using (is_active = true or public.is_admin());
 
+drop policy if exists "products_admin_all" on public.products;
 create policy "products_admin_all"
   on public.products for all
   using (public.is_admin())
   with check (public.is_admin());
 
--- Orders & Order Items: chi admin xem/cap nhat; tao don qua API/RPC
+drop policy if exists "orders_select_own" on public.orders;
+create policy "orders_select_own"
+  on public.orders for select
+  using (user_id = auth.uid() or public.is_admin());
+
+drop policy if exists "orders_admin_all" on public.orders;
 create policy "orders_admin_all"
   on public.orders for all
   using (public.is_admin())
   with check (public.is_admin());
 
+drop policy if exists "order_items_select_own" on public.order_items;
+create policy "order_items_select_own"
+  on public.order_items for select
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.orders o
+      where o.id = order_items.order_id and o.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists "order_items_admin_all" on public.order_items;
 create policy "order_items_admin_all"
   on public.order_items for all
   using (public.is_admin())
   with check (public.is_admin());
 
--- Table-level grants (can thiet tren cac du an Supabase moi)
+-- 9. Table & Function Grants
 grant usage on schema public to anon, authenticated, service_role;
 grant select on public.categories, public.products to anon, authenticated;
 grant select on public.profiles to authenticated;
+revoke insert, update, delete on public.profiles from anon, authenticated;
 grant insert, update, delete on public.categories, public.products to authenticated;
 grant select, insert, update, delete on public.orders, public.order_items to authenticated;
 grant all on all tables in schema public to service_role;
-grant execute on function public.place_order(text, text, text, text, text, text, jsonb) to service_role;
+
+revoke all on function public.place_order(
+  text, text, text, text, text, text, jsonb, uuid, text, text
+) from public, anon, authenticated;
+
+grant execute on function public.place_order(
+  text, text, text, text, text, text, jsonb, uuid, text, text
+) to service_role;
+
+notify pgrst, 'reload schema';

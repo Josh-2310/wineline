@@ -3,7 +3,7 @@ import { CartProvider } from "@/components/CartProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "WineLite — Rượu vang & rượu mạnh tuyển chọn",
+  title: "WineLine — Rượu vang & rượu mạnh tuyển chọn",
   description:
     "Cửa hàng rượu vang, whisky, gin và rượu trái cây tuyển chọn. Thông tin minh bạch, đặt hàng nhanh, giao hàng cẩn thận.",
 };

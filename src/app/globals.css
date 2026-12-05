@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "KineticBravely";
+  src: url("/fonts/Kinetic%20Bravely.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-brand {
+  font-family: "KineticBravely", Georgia, serif;
+}
+
 @layer base {
   html {
     background-color: #fafaf8;

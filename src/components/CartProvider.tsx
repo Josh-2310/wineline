@@ -15,7 +15,7 @@ import {
 } from "@/lib/supabase/client";
 import type { CartItem } from "@/types";
 
-const STORAGE_KEY = "winelite_cart_v1";
+const STORAGE_KEY = "wineline_cart_v1";
 
 interface CartContextValue {
   items: CartItem[];

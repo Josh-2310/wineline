@@ -27,8 +27,8 @@ export function AdminNav({ adminEmail }: { adminEmail: string | null }) {
   return (
     <div className="border border-stone-200 bg-white p-4">
       <div className="border-b border-stone-200 pb-3">
-        <Link href="/admin" className="text-base font-semibold text-stone-900">
-          WineLite Admin
+        <Link href="/admin" className="font-brand text-xl tracking-wide text-stone-900">
+          Wineline Admin
         </Link>
         {adminEmail && (
           <p className="mt-0.5 truncate text-xs text-stone-500">{adminEmail}</p>

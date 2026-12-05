@@ -56,7 +56,7 @@ export default function CheckoutPage() {
 
   const bankName = process.env.NEXT_PUBLIC_BANK_NAME ?? "Vietcombank";
   const bankAccount = process.env.NEXT_PUBLIC_BANK_ACCOUNT ?? "0123456789";
-  const bankOwner = process.env.NEXT_PUBLIC_BANK_OWNER ?? "CONG TY TNHH WINELITE";
+  const bankOwner = process.env.NEXT_PUBLIC_BANK_OWNER ?? "CONG TY TNHH WINELINE";
 
   useEffect(() => {
     return () => {
@@ -188,7 +188,7 @@ export default function CheckoutPage() {
             Mã đơn hàng: <span className="tabular-nums">{confirmed.order_code}</span>
           </h1>
           <p className="mt-2 text-sm text-stone-600">
-            WineLite đã ghi nhận đơn hàng và sẽ gọi xác nhận trong giờ hành chính.
+            WineLine đã ghi nhận đơn hàng và sẽ gọi xác nhận trong giờ hành chính.
           </p>
 
           <dl className="mt-6 space-y-2 border-y border-stone-200 py-4 text-sm">

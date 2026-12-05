@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { useCart } from "./CartProvider";
 import {
   createBrowserSupabase,
@@ -10,8 +10,13 @@ import {
 } from "@/lib/supabase/client";
 
 const NAV_LINKS = [
-  { href: "/", label: "Trang chủ" },
-  { href: "/menu", label: "Menu rượu" },
+  { href: "/", label: "Trang chủ", category: null },
+  { href: "/menu", label: "Menu rượu", category: "" },
+  { href: "/menu?category=vang-do", label: "Vang đỏ", category: "vang-do" },
+  { href: "/menu?category=vang-trang", label: "Vang trắng", category: "vang-trang" },
+  { href: "/menu?category=whisky", label: "Whisky", category: "whisky" },
+  { href: "/menu?category=gin", label: "Gin", category: "gin" },
+  { href: "/menu?category=ruou-trai-cay", label: "Rượu trái cây", category: "ruou-trai-cay" },
 ];
 
 interface AuthSummary {
@@ -19,8 +24,10 @@ interface AuthSummary {
   isAdmin: boolean;
 }
 
-export function Header() {
+function HeaderInner() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeCategory = searchParams.get("category") ?? "";
   const { count, ready } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<AuthSummary | null>(null);
@@ -72,22 +79,24 @@ export function Header() {
         <div className="flex items-center gap-8">
           <Link
             href="/"
-            className="text-lg font-semibold tracking-tight text-stone-900 hover:text-[#722F37]"
+            className="font-brand text-2xl tracking-wide text-stone-900 hover:text-[#722F37]"
           >
-            WineLite
+            Wineline
           </Link>
 
-          <nav className="hidden items-center gap-6 md:flex">
+          <nav className="hidden items-center gap-5 lg:flex">
             {NAV_LINKS.map((item) => {
               const active =
-                item.href === "/"
+                item.category === null
                   ? pathname === "/"
-                  : pathname.startsWith(item.href);
+                  : item.category === ""
+                    ? pathname === "/menu" && !activeCategory
+                    : pathname === "/menu" && activeCategory === item.category;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`border-b-2 py-0.5 text-sm ${
+                  className={`whitespace-nowrap border-b-2 py-0.5 text-sm ${
                     active
                       ? "border-[#722F37] font-medium text-[#722F37]"
                       : "border-transparent text-stone-600 hover:border-stone-300 hover:text-stone-900"
@@ -210,7 +219,7 @@ export function Header() {
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Mở menu điều hướng"
-            className="btn-secondary h-9 px-2.5 text-xs font-medium md:hidden"
+            className="btn-secondary h-9 px-2.5 text-xs font-medium lg:hidden"
           >
             {menuOpen ? "Đóng" : "Menu"}
           </button>
@@ -218,7 +227,7 @@ export function Header() {
       </div>
 
       {menuOpen && (
-        <nav className="border-t border-stone-200 bg-white px-4 py-4 md:hidden">
+        <nav className="border-t border-stone-200 bg-white px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-3 text-sm">
             {NAV_LINKS.map((item) => (
               <Link
@@ -250,5 +259,13 @@ export function Header() {
         </nav>
       )}
     </header>
+  );
+}
+
+export function Header() {
+  return (
+    <Suspense fallback={<div className="h-[61px] border-b border-stone-200 bg-[#fafaf8]" />}>
+      <HeaderInner />
+    </Suspense>
   );
 }

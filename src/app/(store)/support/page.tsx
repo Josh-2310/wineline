@@ -9,7 +9,7 @@ const FAQS = [
   },
   {
     q: "Chính sách đổi trả áp dụng trong trường hợp nào?",
-    a: "WineLite hỗ trợ đổi mới hoặc hoàn tiền trong vòng 48 giờ nếu sản phẩm bị giao nhầm, nứt vỡ do vận chuyển hoặc có lỗi nút bần/rò rỉ. Vui lòng giữ nguyên tình trạng chai và gửi ảnh/video qua kênh hỗ trợ.",
+    a: "WineLine hỗ trợ đổi mới hoặc hoàn tiền trong vòng 48 giờ nếu sản phẩm bị giao nhầm, nứt vỡ do vận chuyển hoặc có lỗi nút bần/rò rỉ. Vui lòng giữ nguyên tình trạng chai và gửi ảnh/video qua kênh hỗ trợ.",
   },
   {
     q: "Tại sao cần xác nhận độ tuổi khi mua hàng?",
@@ -65,7 +65,7 @@ export default function SupportPage() {
           <div>
             <dt className="text-xs text-stone-500">Email</dt>
             <dd className="mt-1 font-medium text-stone-900">
-              hotro@winelite.vn
+              hotro@wineline.vn
             </dd>
           </div>
           <div>

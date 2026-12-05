@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
-const AGE_STORAGE_KEY = "winelite_age_verified_18";
+const AGE_STORAGE_KEY = "wineline_age_verified_18";
 
 export function AgeGate() {
   const pathname = usePathname();
@@ -42,7 +42,7 @@ export function AgeGate() {
     >
       <div className="w-full max-w-md border border-stone-200 bg-white p-8 text-stone-900">
         <p className="text-xs uppercase tracking-widest text-stone-500">
-          WineLite · Xác nhận độ tuổi
+          WineLine · Xác nhận độ tuổi
         </p>
         <h2 id="age-gate-title" className="mt-2 text-xl font-semibold">
           Bạn đã đủ 18 tuổi chưa?
@@ -51,7 +51,7 @@ export function AgeGate() {
         {status === "denied" ? (
           <div className="mt-4 space-y-4 text-sm text-stone-600">
             <p>
-              Sản phẩm trên WineLite là đồ uống có cồn và chỉ dành cho người từ
+              Sản phẩm trên WineLine là đồ uống có cồn và chỉ dành cho người từ
               đủ 18 tuổi trở lên theo quy định pháp luật Việt Nam.
             </p>
             <p className="text-stone-500">

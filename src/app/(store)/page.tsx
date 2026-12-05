@@ -21,7 +21,7 @@ export default async function HomePage() {
       <section className="relative overflow-hidden border-b border-stone-200 bg-stone-900 text-white">
         <img
           src={HERO_IMAGE_URL}
-          alt="WineLite — Bộ sưu tập rượu vang & rượu mạnh tuyển chọn"
+          alt="WineLine — Bộ sưu tập rượu vang & rượu mạnh tuyển chọn"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
@@ -32,7 +32,7 @@ export default async function HomePage() {
         <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="max-w-xl">
             <p className="text-xs uppercase tracking-widest text-stone-300">
-              WineLite · Bộ sưu tập tuyển chọn
+              WineLine · Bộ sưu tập tuyển chọn
             </p>
             <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
               Hương vị nguyên bản cho những khoảnh khắc đáng nhớ.

@@ -5,7 +5,7 @@ export function Footer() {
     <footer className="mt-16 border-t border-stone-200 bg-white">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-stone-600 sm:px-6 md:grid-cols-3">
         <div>
-          <p className="font-semibold text-stone-900">WineLite</p>
+          <p className="font-brand text-xl tracking-wide text-stone-900">Wineline</p>
           <p className="mt-2 leading-relaxed">
             Cửa hàng rượu vang và rượu mạnh tuyển chọn. Thông tin rõ ràng, bảo
             quản chuẩn nhiệt độ, giao hàng cẩn thận.

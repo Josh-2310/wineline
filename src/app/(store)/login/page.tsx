@@ -81,7 +81,7 @@ function LoginForm() {
     <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
       <div className="border border-stone-200 bg-white p-7">
         <p className="text-xs uppercase tracking-widest text-stone-500">
-          Tài khoản WineLite
+          Tài khoản WineLine
         </p>
         <h1 className="mt-2 text-xl font-semibold text-stone-900">Đăng nhập</h1>
         <p className="mt-1 text-sm text-stone-600">

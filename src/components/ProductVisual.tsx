@@ -57,7 +57,7 @@ export function ProductVisual({
   if (validSrc && !failed) {
     return (
       <div
-        className={`photo-ring relative ${heightClass} flex w-full items-center justify-center overflow-hidden rounded-card bg-paper-3 p-4`}
+        className={`photo-ring relative ${heightClass} flex w-full items-center justify-center overflow-hidden rounded-card bg-photo-plate p-4`}
       >
         {!loaded && (
           <div aria-hidden="true" className="skeleton absolute inset-0" />

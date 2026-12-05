@@ -7,7 +7,7 @@ import { useCart } from "./CartProvider";
 
 const NAV_LINKS = [
   { href: "/", label: "Trang chủ", category: null },
-  { href: "/menu", label: "Menu rượu", category: "" },
+  { href: "/menu", label: "Kệ rượu", category: "" },
   { href: "/menu?category=vang-do", label: "Vang đỏ", category: "vang-do" },
   { href: "/menu?category=vang-trang", label: "Vang trắng", category: "vang-trang" },
   { href: "/menu?category=whisky", label: "Whisky", category: "whisky" },
@@ -23,7 +23,6 @@ function HeaderInner() {
   const { count, ready, user } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Chỉ tải trang hiện tại trước; sau đó tải ngầm các mục điều hướng theo thứ tự
   useEffect(() => {
     const targets = ["/", "/menu", "/support", "/cart"].filter(
       (href) => href !== pathname
@@ -38,21 +37,22 @@ function HeaderInner() {
     };
   }, [pathname, router]);
 
-  const iconBtnClass =
-    "relative inline-flex h-9 w-9 items-center justify-center border border-stone-200 bg-white text-stone-700 hover:-translate-y-0.5 hover:border-[#722F37]/60 hover:bg-stone-50 hover:text-[#722F37] hover:shadow-xs active:scale-95";
+  const iconBtnBase =
+    "relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill border text-ink-2 transition-colors duration-150 hover:bg-paper-3 hover:text-ink active:translate-y-px";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-stone-200 bg-[#fafaf8]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-[var(--z-sticky-nav)] border-b border-rule bg-paper">
+      <div className="container flex min-h-[72px] items-center justify-between gap-4">
         <div className="flex items-center gap-8">
           <Link
             href="/"
-            className="font-brand text-2xl tracking-wide text-stone-900 hover:text-[#722F37]"
+            aria-label="Trang chủ Wineline"
+            className="wordmark text-2xl text-ink decoration-accent decoration-1 underline-offset-4 hover:underline"
           >
             Wineline
           </Link>
 
-          <nav className="hidden items-center gap-5 lg:flex">
+          <nav aria-label="Danh mục rượu" className="hidden items-center gap-6 lg:flex">
             {NAV_LINKS.map((item) => {
               const active =
                 item.category === null
@@ -65,11 +65,7 @@ function HeaderInner() {
                   key={item.href}
                   href={item.href}
                   prefetch={false}
-                  className={`nav-link whitespace-nowrap py-0.5 text-sm ${
-                    active
-                      ? "nav-link-active font-medium text-[#722F37]"
-                      : "text-stone-600 hover:text-stone-950"
-                  }`}
+                  className={`nav-link py-1 ${active ? "nav-link-active" : ""}`}
                 >
                   {item.label}
                 </Link>
@@ -78,21 +74,20 @@ function HeaderInner() {
           </nav>
         </div>
 
-        {/* Right icon controls: Support, Cart, Account */}
         <div className="flex items-center gap-2">
           <Link
             href="/support"
-            title="Hỗ trợ & FAQ"
+            title="Hỗ trợ khách hàng"
             aria-label="Hỗ trợ khách hàng"
-            className={`${iconBtnClass} ${
+            className={`${iconBtnBase} ${
               pathname.startsWith("/support")
-                ? "border-[#722F37] text-[#722F37]"
-                : ""
+                ? "border-ink-2 bg-paper-2 text-ink"
+                : "border-rule"
             }`}
           >
             <svg
-              width="18"
-              height="18"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -111,15 +106,15 @@ function HeaderInner() {
             href="/cart"
             title="Giỏ hàng"
             aria-label={`Giỏ hàng (${ready ? count : 0} sản phẩm)`}
-            className={`${iconBtnClass} ${
+            className={`${iconBtnBase} ${
               pathname.startsWith("/cart")
-                ? "border-[#722F37] text-[#722F37]"
-                : ""
+                ? "border-ink-2 bg-paper-2 text-ink"
+                : "border-rule"
             }`}
           >
             <svg
-              width="18"
-              height="18"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -135,7 +130,7 @@ function HeaderInner() {
             {ready && count > 0 && (
               <span
                 key={count}
-                className="animate-pop absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center bg-[#722F37] px-1 text-[10px] font-medium text-white tabular-nums"
+                className="tabular-nums absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-pill bg-accent px-1.5 text-xs font-semibold text-accent-ink"
               >
                 {count}
               </span>
@@ -145,20 +140,21 @@ function HeaderInner() {
           <Link
             href={user ? "/account" : "/login"}
             title={
-              user ? `Tài khoản: ${user.fullName}` : "Đăng nhập / Đăng ký"
+              user ? `Tài khoản: ${user.fullName}` : "Đăng nhập hoặc đăng ký"
             }
             aria-label={user ? "Thông tin tài khoản" : "Đăng nhập tài khoản"}
-            className={`${iconBtnClass} ${
+            className={`${iconBtnBase} ${
               pathname.startsWith("/account") ||
               pathname.startsWith("/login") ||
-              pathname.startsWith("/register")
-                ? "border-[#722F37] text-[#722F37]"
-                : ""
+              pathname.startsWith("/register") ||
+              Boolean(user)
+                ? "border-ink-2 bg-paper-2 text-ink"
+                : "border-rule"
             }`}
           >
             <svg
-              width="18"
-              height="18"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -170,18 +166,12 @@ function HeaderInner() {
               <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
               <circle cx="12" cy="7" r="4" />
             </svg>
-            {user && (
-              <span
-                className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-[#722F37]"
-                aria-hidden="true"
-              />
-            )}
           </Link>
 
           {user?.isAdmin && (
             <Link
               href="/admin"
-              className="btn-secondary hidden h-9 items-center px-3 text-xs font-medium sm:inline-flex"
+              className="btn-secondary btn-compact hidden sm:inline-flex"
             >
               Quản trị
             </Link>
@@ -190,8 +180,9 @@ function HeaderInner() {
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
             aria-label="Mở menu điều hướng"
-            className="btn-secondary h-9 px-2.5 text-xs font-medium lg:hidden"
+            className="btn-secondary btn-compact lg:hidden"
           >
             {menuOpen ? "Đóng" : "Menu"}
           </button>
@@ -199,14 +190,17 @@ function HeaderInner() {
       </div>
 
       {menuOpen && (
-        <nav className="animate-fade-in border-t border-stone-200 bg-white px-4 py-4 lg:hidden">
-          <div className="flex flex-col gap-3 text-sm">
+        <nav
+          aria-label="Menu di động"
+          className="border-t border-rule bg-paper-2 py-4 lg:hidden"
+        >
+          <div className="container flex flex-col gap-3 text-base">
             {NAV_LINKS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="text-stone-700 hover:text-[#722F37]"
+                className="py-1 text-ink-2 transition-colors duration-150 hover:text-ink"
               >
                 {item.label}
               </Link>
@@ -214,15 +208,15 @@ function HeaderInner() {
             <Link
               href={user ? "/account" : "/login"}
               onClick={() => setMenuOpen(false)}
-              className="text-stone-700 hover:text-[#722F37]"
+              className="py-1 text-ink-2 transition-colors duration-150 hover:text-ink"
             >
-              {user ? `Tài khoản (${user.fullName})` : "Đăng nhập / Đăng ký"}
+              {user ? `Tài khoản (${user.fullName})` : "Đăng nhập hoặc đăng ký"}
             </Link>
             {user?.isAdmin && (
               <Link
                 href="/admin"
                 onClick={() => setMenuOpen(false)}
-                className="font-medium text-[#722F37]"
+                className="py-1 font-medium text-ink"
               >
                 Quản trị viên
               </Link>
@@ -236,7 +230,7 @@ function HeaderInner() {
 
 export function Header() {
   return (
-    <Suspense fallback={<div className="h-[61px] border-b border-stone-200 bg-[#fafaf8]" />}>
+    <Suspense fallback={<div className="h-[73px] border-b border-rule bg-paper" />}>
       <HeaderInner />
     </Suspense>
   );

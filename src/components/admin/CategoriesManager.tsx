@@ -130,21 +130,21 @@ export function CategoriesManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-stone-500 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-muted tabular-nums">
           Tổng {categories.length} danh mục
         </p>
         <button
           type="button"
           onClick={openCreate}
-          className="btn-primary px-4 py-2 text-xs font-medium"
+          className="btn-primary btn-compact"
         >
-          + Thêm danh mục
+          Thêm danh mục
         </button>
       </div>
 
       {error && (
-        <p className="border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
+        <p className="rounded-card bg-error-surface px-4 py-3 text-sm text-error">
           {error}
         </p>
       )}
@@ -153,67 +153,76 @@ export function CategoriesManager({
         <form
           noValidate
           onSubmit={handleSave}
-          className="space-y-4 border border-stone-300 bg-white p-6"
+          className="well grained space-y-5 p-6"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-stone-900">
+          <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-4">
+            <h2 className="text-2xl text-ink">
               {editing.id ? "Cập nhật danh mục" : "Thêm danh mục mới"}
             </h2>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="text-xs text-stone-500 hover:text-stone-900"
+              className="cellar-link text-xs text-muted"
             >
               Đóng
             </button>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-stone-700">
-                Tên danh mục * ({editing.name.length}/{INPUT_LIMITS.categoryNameMax})
+              <label
+                htmlFor="cat-name"
+                className="block text-sm font-medium text-ink-2"
+              >
+                Tên danh mục * ({editing.name.length}/
+                {INPUT_LIMITS.categoryNameMax})
               </label>
               <input
+                id="cat-name"
                 type="text"
                 maxLength={INPUT_LIMITS.categoryNameMax}
+                aria-invalid={Boolean(fieldErrors.name) || undefined}
                 value={editing.name}
                 onChange={(e) => {
                   setEditing({ ...editing, name: e.target.value });
                   setFieldErrors((p) => ({ ...p, name: undefined }));
                 }}
-                placeholder="Vang hồng, Sake, Cognac..."
-                className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none ${
-                  fieldErrors.name
-                    ? "border-red-500"
-                    : "border-stone-300 focus:border-stone-600"
+                placeholder="Vang hồng, Sake, Cognac…"
+                className={`field mt-2 text-sm ${
+                  fieldErrors.name ? "field-error" : ""
                 }`}
               />
               {fieldErrors.name && (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.name}</p>
+                <p className="field-help field-help-error">
+                  {fieldErrors.name}
+                </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
-                Thứ tự hiển thị (0–999)
+              <label
+                htmlFor="cat-sort"
+                className="block text-sm font-medium text-ink-2"
+              >
+                Thứ tự hiển thị (0 đến 999)
               </label>
               <input
+                id="cat-sort"
                 type="number"
                 min={0}
                 max={999}
+                aria-invalid={Boolean(fieldErrors.sort_order) || undefined}
                 value={editing.sort_order}
                 onChange={(e) => {
                   setEditing({ ...editing, sort_order: e.target.value });
                   setFieldErrors((p) => ({ ...p, sort_order: undefined }));
                 }}
-                className={`mt-1 w-full border px-3 py-2 text-sm tabular-nums focus:outline-none ${
-                  fieldErrors.sort_order
-                    ? "border-red-500"
-                    : "border-stone-300 focus:border-stone-600"
+                className={`field mt-2 text-sm tabular-nums ${
+                  fieldErrors.sort_order ? "field-error" : ""
                 }`}
               />
               {fieldErrors.sort_order && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.sort_order}
                 </p>
               )}
@@ -221,43 +230,47 @@ export function CategoriesManager({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-stone-700">
+            <label
+              htmlFor="cat-desc"
+              className="block text-sm font-medium text-ink-2"
+            >
               Mô tả ngắn ({editing.description.length}/
               {INPUT_LIMITS.categoryDescMax})
             </label>
             <textarea
+              id="cat-desc"
               rows={2}
               maxLength={INPUT_LIMITS.categoryDescMax}
+              aria-invalid={Boolean(fieldErrors.description) || undefined}
               value={editing.description}
               onChange={(e) => {
                 setEditing({ ...editing, description: e.target.value });
                 setFieldErrors((p) => ({ ...p, description: undefined }));
               }}
-              className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none ${
-                fieldErrors.description
-                  ? "border-red-500"
-                  : "border-stone-300 focus:border-stone-600"
+              className={`field mt-2 py-2.5 text-sm ${
+                fieldErrors.description ? "field-error" : ""
               }`}
             />
             {fieldErrors.description && (
-              <p className="mt-1 text-xs text-red-700">
+              <p className="field-help field-help-error">
                 {fieldErrors.description}
               </p>
             )}
           </div>
 
-          <div className="flex gap-2.5">
+          <div className="flex flex-wrap gap-3">
             <button
               type="submit"
               disabled={saving}
-              className="btn-primary px-5 py-2 text-xs font-medium disabled:opacity-60"
+              aria-busy={saving}
+              className="btn-primary btn-compact"
             >
-              {saving ? "Đang lưu..." : "Lưu danh mục"}
+              {saving ? "Đang lưu…" : "Lưu danh mục"}
             </button>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="btn-secondary px-4 py-2 text-xs font-medium"
+              className="btn-secondary btn-compact"
             >
               Hủy
             </button>
@@ -265,45 +278,50 @@ export function CategoriesManager({
         </form>
       )}
 
-      <div className="overflow-x-auto border border-stone-200 bg-white">
+      <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
+          <thead className="border-b border-rule text-xs text-muted">
             <tr>
-              <th className="px-4 py-3 font-medium">Thứ tự</th>
-              <th className="px-4 py-3 font-medium">Tên danh mục</th>
-              <th className="px-4 py-3 font-medium">Slug</th>
-              <th className="px-4 py-3 font-medium">Mô tả</th>
-              <th className="px-4 py-3 text-right font-medium">Thao tác</th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">Thứ tự</th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                Tên danh mục
+              </th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                 Đường dẫn
+              </th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">Mô tả</th>
+              <th className="px-4 py-3 text-right font-medium whitespace-nowrap">
+                Thao tác
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-rule border-b border-rule">
             {pageCategories.map((cat) => (
-              <tr key={cat.id} className="hover:bg-stone-50">
-                <td className="px-4 py-3 text-xs tabular-nums text-stone-600">
+              <tr
+                key={cat.id}
+                className="transition-colors duration-150 hover:bg-paper-2"
+              >
+                <td className="px-4 py-4 text-xs tabular-nums text-muted">
                   {cat.sort_order}
                 </td>
-                <td className="px-4 py-3 font-medium text-stone-900">
-                  {cat.name}
+                <td className="px-4 py-4 font-medium text-ink">{cat.name}</td>
+                <td className="px-4 py-4 text-xs text-muted">{cat.slug}</td>
+                <td className="px-4 py-4 text-sm text-ink-2">
+                  {cat.description || "Chưa có"}
                 </td>
-                <td className="px-4 py-3 text-xs text-stone-500">
-                  {cat.slug}
-                </td>
-                <td className="px-4 py-3 text-xs text-stone-600">
-                  {cat.description || "—"}
-                </td>
-                <td className="px-4 py-3 text-right text-xs">
-                  <div className="inline-flex gap-3">
+                <td className="px-4 py-4 text-right text-xs whitespace-nowrap">
+                  <div className="inline-flex gap-4">
                     <button
                       type="button"
                       onClick={() => openEdit(cat)}
-                      className="font-medium text-stone-700 hover:text-[#722F37]"
+                      className="cellar-link font-medium"
                     >
                       Sửa
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(cat)}
-                      className="text-stone-500 hover:text-red-700"
+                      className="cellar-link text-muted hover:text-error"
                     >
                       Xóa
                     </button>

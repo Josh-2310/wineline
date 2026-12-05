@@ -20,28 +20,28 @@ export default async function ProductDetailPage({
   const related = await getRelatedProducts(product.category_id, product.id);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <nav aria-label="Breadcrumb" className="text-xs text-stone-500">
-        <Link href="/menu" className="hover:text-stone-900">
-          Menu rượu
+    <div className="container py-12 lg:py-16">
+      <nav aria-label="Đường dẫn" className="text-sm text-muted">
+        <Link href="/menu" className="cellar-link">
+          Kệ rượu
         </Link>
         {product.category && (
           <>
-            <span className="mx-2">/</span>
+            <span className="mx-2 text-rule">/</span>
             <Link
               href={`/menu?category=${product.category.slug}`}
-              className="hover:text-stone-900"
+              className="cellar-link"
             >
               {product.category.name}
             </Link>
           </>
         )}
-        <span className="mx-2">/</span>
-        <span className="text-stone-800">{product.name}</span>
+        <span className="mx-2 text-rule">/</span>
+        <span className="text-ink-2">{product.name}</span>
       </nav>
 
-      <div className="mt-6 grid gap-10 md:grid-cols-2">
-        <div className="animate-fade-up border border-stone-200 bg-white">
+      <div className="mt-8 grid gap-10 md:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-16">
+        <div className="well p-6">
           <ProductVisual
             imageUrl={product.image_url}
             name={product.name}
@@ -51,31 +51,32 @@ export default async function ProductDetailPage({
           />
         </div>
 
-        <div className="animate-fade-up delay-1">
-          <p className="text-xs uppercase tracking-wider text-stone-500">
-            {product.category?.name ?? "Rượu"} · {product.origin}
+        <div>
+          <h1 className="text-4xl text-ink sm:text-5xl">{product.name}</h1>
+
+          <p className="mt-3 text-base text-ink-2">
+            <span>{product.category?.name ?? "Rượu"}</span>,{" "}
+            <span className="italic">{product.origin}</span>
           </p>
-          <h1 className="mt-2 text-2xl font-semibold text-stone-900 sm:text-3xl">
-            {product.name}
-          </h1>
-          <p className="mt-3 text-2xl font-semibold text-stone-900 tabular-nums">
+
+          <p className="price-figure mt-5 text-4xl">
             {formatVnd(product.price)}
           </p>
 
-          <dl className="mt-6 grid grid-cols-3 gap-4 border-y border-stone-200 py-4 text-sm">
+          <dl className="mt-8 grid grid-cols-3 gap-6 border-y border-rule py-5 text-sm">
             <div>
-              <dt className="text-xs text-stone-500">Xuất xứ</dt>
-              <dd className="mt-1 font-medium text-stone-900">{product.origin}</dd>
+              <dt className="font-medium text-muted">Xuất xứ</dt>
+              <dd className="mt-1 text-base text-ink">{product.origin}</dd>
             </div>
             <div>
-              <dt className="text-xs text-stone-500">Dung tích</dt>
-              <dd className="mt-1 font-medium text-stone-900 tabular-nums">
+              <dt className="font-medium text-muted">Dung tích</dt>
+              <dd className="mt-1 text-base text-ink tabular-nums">
                 {product.volume_ml} ml
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-stone-500">Nồng độ cồn</dt>
-              <dd className="mt-1 font-medium text-stone-900 tabular-nums">
+              <dt className="font-medium text-muted">Nồng độ cồn</dt>
+              <dd className="mt-1 text-base text-ink tabular-nums">
                 {product.abv}% ABV
               </dd>
             </div>
@@ -83,24 +84,24 @@ export default async function ProductDetailPage({
 
           <AddToCartBox product={product} />
 
-          <div className="mt-8 space-y-5 border-t border-stone-200 pt-6 text-sm leading-relaxed">
-            <div>
-              <h2 className="font-semibold text-stone-900">Mô tả hương vị</h2>
-              <p className="mt-1 text-stone-600">
+          <div className="mt-10 divide-y divide-rule border-t border-rule text-base leading-relaxed">
+            <div className="py-5">
+              <h2 className="text-xl text-ink">Mô tả hương vị</h2>
+              <p className="mt-2 text-ink-2">
                 {product.tasting_notes || "Đang cập nhật mô tả hương vị."}
               </p>
             </div>
 
-            <div>
-              <h2 className="font-semibold text-stone-900">Gợi ý kết hợp món ăn</h2>
-              <p className="mt-1 text-stone-600">
+            <div className="py-5">
+              <h2 className="text-xl text-ink">Gợi ý món ăn kèm</h2>
+              <p className="mt-2 text-ink-2">
                 {product.food_pairing || "Phù hợp dùng kèm món chính theo khẩu vị."}
               </p>
             </div>
 
-            <div>
-              <h2 className="font-semibold text-stone-900">Hướng dẫn bảo quản</h2>
-              <p className="mt-1 text-stone-600">
+            <div className="py-5">
+              <h2 className="text-xl text-ink">Hướng dẫn bảo quản</h2>
+              <p className="mt-2 text-ink-2">
                 {product.storage_guide ||
                   "Bảo quản nơi khô mát, tránh ánh nắng trực tiếp."}
               </p>
@@ -110,11 +111,9 @@ export default async function ProductDetailPage({
       </div>
 
       {related.length > 0 && (
-        <section className="mt-16 border-t border-stone-200 pt-10">
-          <h2 className="text-lg font-semibold text-stone-900">
-            Sản phẩm liên quan
-          </h2>
-          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-20 border-t border-rule pt-14">
+          <h2 className="text-ink">Cùng dòng trên kệ</h2>
+          <div className="mt-10 grid gap-8 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(4,minmax(0,1fr))]">
             {related.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}

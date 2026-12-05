@@ -16,7 +16,7 @@ export function ProductCard({ product }: { product: Product }) {
     ? "Hết hàng"
     : product.stock <= LOW_STOCK_THRESHOLD
       ? `Còn ${product.stock} chai`
-      : "Còn hàng";
+      : "Sẵn trên kệ";
 
   function handleQuickAdd() {
     if (outOfStock) return;
@@ -38,8 +38,8 @@ export function ProductCard({ product }: { product: Product }) {
   }
 
   return (
-    <article className="card-interactive animate-fade-up group flex flex-col border border-stone-200 bg-white">
-      <Link href={`/products/${product.slug}`} className="block overflow-hidden">
+    <article className="well flex flex-col p-5 transition-colors duration-150 hover:bg-paper-3">
+      <Link href={`/products/${product.slug}`} className="block">
         <ProductVisual
           imageUrl={product.image_url}
           name={product.name}
@@ -47,52 +47,47 @@ export function ProductCard({ product }: { product: Product }) {
         />
       </Link>
 
-      <div className="flex flex-1 flex-col bg-[#f8f8f8] p-4">
-        <div className="flex items-center justify-between gap-2 text-xs text-stone-500">
-          <span>
-            {product.category?.name ?? "Rượu"} · {product.origin}
-          </span>
-          <span className={outOfStock ? "text-stone-400" : "text-stone-600"}>
-            {stockText}
-          </span>
-        </div>
-
-        <h3 className="mt-1.5 text-base font-medium leading-snug text-stone-900">
+      <div className="mt-5 flex flex-1 flex-col">
+        <h3 className="text-xl leading-snug text-ink">
           <Link
             href={`/products/${product.slug}`}
-            className="transition-colors group-hover:text-[#722F37] hover:text-[#722F37]"
+            className="decoration-accent decoration-1 underline-offset-4 hover:underline"
           >
             {product.name}
           </Link>
         </h3>
 
-        <p className="mt-1 text-xs text-stone-500 tabular-nums">
-          {product.volume_ml}ml · {product.abv}% ABV
+        <p className="mt-2 text-sm text-ink-2">
+          <span>{product.category?.name ?? "Rượu"}</span>,{" "}
+          <span className="italic">{product.origin}</span>
         </p>
 
-        <div className="mt-auto pt-4">
-          <p className="text-base font-semibold text-stone-900 tabular-nums">
+        <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted tabular-nums">
+          <span>
+            {product.volume_ml} ml, {product.abv}% ABV
+          </span>
+          <span>{stockText}</span>
+        </div>
+
+        <div className="mt-auto border-t border-rule pt-4">
+          <p className="price-figure mt-1 text-2xl">
             {formatVnd(product.price)}
           </p>
 
-          <div className="mt-3 flex gap-2">
+          <div className="mt-4 flex items-center gap-3">
             <button
               type="button"
               disabled={outOfStock}
               onClick={handleQuickAdd}
-              className={`flex-1 px-3 py-2 text-xs font-medium ${
-                outOfStock
-                  ? "cursor-not-allowed border border-stone-200 bg-stone-100 text-stone-400"
-                  : added
-                    ? "border border-stone-900 bg-stone-900 text-white"
-                    : "btn-primary"
+              className={`btn-compact flex-1 ${
+                added ? "btn-secondary" : "btn-primary"
               }`}
             >
-              {outOfStock ? "Hết hàng" : added ? "Đã thêm ✓" : "Thêm vào giỏ"}
+              {outOfStock ? "Hết hàng" : added ? "Đã thêm vào giỏ" : "Thêm vào giỏ"}
             </button>
             <Link
               href={`/products/${product.slug}`}
-              className="btn-secondary px-3 py-2 text-xs font-medium"
+              className="cellar-link px-2 py-2 text-sm"
             >
               Chi tiết
             </Link>

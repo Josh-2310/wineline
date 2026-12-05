@@ -1,23 +1,16 @@
 export function ProductCardSkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      className="flex flex-col border border-stone-200 bg-white"
-    >
-      <div className="skeleton aspect-square w-full border-b border-stone-200/70" />
-      <div className="flex flex-1 flex-col bg-[#f8f8f8] p-4">
-        <div className="flex justify-between gap-2">
-          <div className="skeleton h-3 w-24" />
-          <div className="skeleton h-3 w-14" />
-        </div>
-        <div className="skeleton mt-2.5 h-4 w-4/5" />
-        <div className="skeleton mt-1.5 h-4 w-3/5" />
-        <div className="skeleton mt-2 h-3 w-28" />
-        <div className="mt-auto pt-4">
-          <div className="skeleton h-5 w-28" />
-          <div className="mt-3 flex gap-2">
-            <div className="skeleton h-8 flex-1" />
-            <div className="skeleton h-8 w-16" />
+    <div aria-hidden="true" className="well flex flex-col p-5">
+      <div className="skeleton aspect-square w-full" />
+      <div className="mt-5 flex flex-1 flex-col">
+        <div className="skeleton h-6 w-4/5" />
+        <div className="skeleton mt-2.5 h-4 w-3/5" />
+        <div className="skeleton mt-2 h-3.5 w-28" />
+        <div className="mt-auto border-t border-rule pt-4">
+          <div className="skeleton h-7 w-32" />
+          <div className="mt-4 flex gap-3">
+            <div className="skeleton h-11 flex-1 rounded-pill" />
+            <div className="skeleton h-11 w-20 rounded-pill" />
           </div>
         </div>
       </div>
@@ -27,7 +20,7 @@ export function ProductCardSkeleton() {
 
 export function ProductGridSkeleton({
   count = 4,
-  cols = "sm:grid-cols-2 lg:grid-cols-4",
+  cols = "sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(4,minmax(0,1fr))]",
 }: {
   count?: number;
   cols?: string;
@@ -36,7 +29,7 @@ export function ProductGridSkeleton({
     <div
       role="status"
       aria-label="Đang tải danh sách sản phẩm"
-      className={`grid gap-5 ${cols}`}
+      className={`grid gap-8 ${cols}`}
     >
       {Array.from({ length: count }).map((_, i) => (
         <ProductCardSkeleton key={i} />

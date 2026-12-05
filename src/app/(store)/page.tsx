@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { getCategories, getProducts } from "@/lib/data";
+import { formatVnd, FREE_SHIPPING_THRESHOLD } from "@/lib/domain";
 
 export const revalidate = 120;
 
-// Có thể ghi đè ảnh nền banner bằng NEXT_PUBLIC_HERO_IMAGE_URL trong .env.local
 const HERO_IMAGE_URL =
   process.env.NEXT_PUBLIC_HERO_IMAGE_URL?.trim() || "/images/hero-banner.jpg";
 
@@ -15,146 +15,149 @@ export default async function HomePage() {
     getProducts(),
   ]);
   const featured = products.filter((p) => p.stock > 0).slice(0, 4);
+  const countByCategory: Record<string, number> = {};
+  for (const p of products) {
+    countByCategory[p.category_id] = (countByCategory[p.category_id] ?? 0) + 1;
+  }
 
   return (
     <div>
-      {/* Hero banner */}
-      <section className="relative overflow-hidden border-b border-stone-200 bg-stone-900 text-white">
+      {/* Hero Poster */}
+      <section className="relative overflow-hidden border-b border-rule bg-paper text-ink">
         <Image
           src={HERO_IMAGE_URL}
-          alt="WineLine — Bộ sưu tập rượu vang & rượu mạnh tuyển chọn"
+          alt="Wineline, hầm rượu vang và rượu mạnh"
           fill
           priority
           sizes="100vw"
-          quality={80}
-          className="hero-bg-zoom object-cover object-center"
+          quality={85}
+          unoptimized={HERO_IMAGE_URL.startsWith("http")}
+          className="object-cover object-center"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/55 to-stone-950/20"
+          className="absolute inset-0 bg-gradient-to-t from-paper via-scrim-mid to-transparent"
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-          <div className="max-w-xl">
-            <p className="animate-fade-up text-xs uppercase tracking-widest text-stone-300">
-              WineLine · Bộ sưu tập tuyển chọn
+        <div className="container relative z-[var(--z-raised)] flex min-h-[calc(94dvh-73px)] flex-col justify-end pb-16 pt-24 lg:pb-20">
+          <div className="max-w-2xl">
+            <h1 className="text-ink">Giữ trọn vị rượu từ hầm lạnh.</h1>
+            <p className="lead mt-5 text-ink-2">
+              Vang đỏ, vang trắng, whisky và gin ghi rõ vùng trồng.
             </p>
-            <h1 className="animate-fade-up delay-1 mt-3 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
-              Hương vị nguyên bản cho những khoảnh khắc đáng nhớ.
-            </h1>
-            <p className="animate-fade-up delay-2 mt-4 text-base leading-relaxed text-stone-200">
-              Vang đỏ, vang trắng, whisky và rượu mạnh tuyển chọn với nguồn gốc
-              minh bạch, mô tả hương vị chuẩn xác và bảo quản đúng nhiệt độ.
-            </p>
-            <div className="animate-fade-up delay-3 mt-8">
-              <Link
-                href="/menu"
-                className="btn-primary inline-block px-7 py-3 text-sm font-medium"
-              >
-                Mua ngay
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link href="/menu" className="btn-primary">
+                Xem kệ rượu
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Highlights */}
-      <section className="border-b border-stone-200">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-3">
-          <div>
-            <h2 className="text-sm font-semibold text-stone-900">
-              Thông tin rõ ràng
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
-              Mỗi chai đều ghi rõ xuất xứ, dung tích, nồng độ cồn, ghi chú hương
-              vị và cách bảo quản thực tế.
-            </p>
+      {/* Section 2: Catalogue Grid of Featured Bottles */}
+      <section className="pb-[var(--section-gap)] pt-[var(--section-gap-s)]">
+        <div className="container">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-6">
+              <h2 className="text-ink">Bốn chai sẵn trên kệ</h2>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-4 lg:col-span-6">
+              <p className="lead text-ink-2">
+                Mỗi chai kèm ghi chú hương vị và số lượng tồn kho thực tế.
+              </p>
+              <Link href="/menu" className="cellar-link text-sm">
+                Mở toàn bộ kệ rượu
+              </Link>
+            </div>
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-stone-900">
-              Bảo quản tiêu chuẩn
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
-              Rượu vang được lưu kho ổn định nhiệt độ và đóng gói chống sốc cẩn
-              thận trước khi giao.
-            </p>
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-stone-900">
-              Đặt hàng gọn nhẹ
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
-              Hỗ trợ thanh toán COD hoặc chuyển khoản kèm ảnh bill, miễn phí
-              giao hàng cho đơn từ 1.500.000 ₫.
-            </p>
+
+          <div className="mt-14 grid gap-8 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(4,minmax(0,1fr))]">
+            {featured.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Categories */}
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-xl font-semibold text-stone-900">
-            Các dòng rượu tiêu biểu
-          </h2>
-          <Link
-            href="/menu"
-            className="group inline-flex items-center gap-1 text-sm font-medium text-[#722F37]"
-          >
-            <span className="group-hover:underline">Xem tất cả</span>
-            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
-              →
-            </span>
-          </Link>
-        </div>
+      {/* Section 3: Spore Shelf Rows for Wine & Spirits Categories */}
+      <section className="border-t border-rule pb-[var(--section-gap)] pt-[var(--section-gap)]">
+        <div className="container grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 className="text-ink">Năm dòng rượu tiêu biểu</h2>
+            <p className="lead mt-5 text-ink-2">
+              Chọn theo cấu trúc vị, nồng độ cồn hoặc món chính trên bàn tối.
+            </p>
+            <div className="mt-8">
+              <Link href="/menu" className="cellar-link text-sm">
+                Lọc theo vùng trồng và mức giá
+              </Link>
+            </div>
+          </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/menu?category=${cat.slug}`}
-              className="card-interactive group flex flex-col justify-between border border-stone-200 bg-white p-4"
-            >
-              <div>
-                <h3 className="text-sm font-semibold text-stone-900 transition-colors group-hover:text-[#722F37]">
-                  {cat.name}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-                  {cat.description}
+          <div className="divide-y divide-rule border-y border-rule lg:col-span-8">
+            {categories.map((cat) => {
+              const bottleCount = countByCategory[cat.id] ?? 0;
+              return (
+                <Link
+                  key={cat.id}
+                  href={`/menu?category=${cat.slug}`}
+                  className="group flex flex-col gap-3 px-4 py-7 transition-colors duration-150 hover:bg-paper-2 sm:flex-row sm:items-baseline sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <h3 className="text-2xl text-ink decoration-accent decoration-1 underline-offset-4 group-hover:underline">
+                      {cat.name}
+                    </h3>
+                    <p className="mt-2 max-w-[54ch] text-sm leading-relaxed text-ink-2">
+                      {cat.description}
+                    </p>
+                  </div>
+                  <span className="figure-display shrink-0 text-xl text-ink-2">
+                    {bottleCount} chai
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 4: Spore One-Figure Grained Well (Cellar & Delivery Guarantee) */}
+      <section className="pb-[var(--section-gap-s)]">
+        <div className="container">
+          <div className="well grained grid gap-12 p-8 sm:p-12 lg:grid-cols-12 lg:items-center lg:p-16">
+            <div className="lg:col-span-5">
+              <p className="price-figure text-[clamp(2.5rem,5vw,4.5rem)] leading-none">
+                {formatVnd(FREE_SHIPPING_THRESHOLD)}
+              </p>
+              <p className="mt-4 max-w-[34ch] text-base text-ink-2">
+                Miễn phí giao hàng tận nơi cho mọi đơn rượu từ mức giá này.
+              </p>
+            </div>
+
+            <div className="divide-y divide-rule border-y border-rule lg:col-span-7">
+              <div className="py-5">
+                <h3 className="text-xl text-ink">Thông tin rõ ràng</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
+                  Ghi đủ xuất xứ, dung tích, nồng độ cồn, ghi chú hương vị và
+                  cách bảo quản thực tế.
                 </p>
               </div>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#722F37]">
-                <span>Duyệt dòng này</span>
-                <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
-                  →
-                </span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Featured bottles */}
-      <section className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-xl font-semibold text-stone-900">
-            Gợi ý nổi bật
-          </h2>
-          <Link
-            href="/menu"
-            className="group inline-flex items-center gap-1 text-sm font-medium text-[#722F37]"
-          >
-            <span className="group-hover:underline">Tới Menu rượu</span>
-            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
-              →
-            </span>
-          </Link>
-        </div>
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+              <div className="py-5">
+                <h3 className="text-xl text-ink">Bảo quản tiêu chuẩn</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
+                  Rượu vang lưu kho ổn định nhiệt độ hầm lạnh và đóng gói chống
+                  sốc trước khi giao.
+                </p>
+              </div>
+              <div className="py-5">
+                <h3 className="text-xl text-ink">Đặt hàng gọn nhẹ</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
+                  Thanh toán khi nhận hàng hoặc chuyển khoản ngân hàng kèm ảnh
+                  biên lai đối soát.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>

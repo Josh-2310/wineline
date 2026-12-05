@@ -32,19 +32,19 @@ export function AddToCartBox({ product }: { product: Product }) {
   }
 
   return (
-    <div className="mt-6 space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center border border-stone-300 bg-white">
+    <div className="mt-8 space-y-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="inline-flex min-h-[52px] items-center rounded-pill border border-ink-2 bg-paper-2 px-2">
           <button
             type="button"
             disabled={outOfStock || qty <= 1}
             onClick={() => setQty((n) => Math.max(1, n - 1))}
             aria-label="Giảm số lượng"
-            className="px-3.5 py-2.5 text-sm text-stone-700 hover:bg-stone-100 disabled:text-stone-300"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill text-base text-ink transition-colors duration-150 hover:bg-paper-3 disabled:cursor-not-allowed disabled:opacity-45"
           >
             −
           </button>
-          <span className="w-10 text-center text-sm font-medium tabular-nums">
+          <span className="w-10 text-center text-base font-medium text-ink tabular-nums">
             {outOfStock ? 0 : qty}
           </span>
           <button
@@ -52,7 +52,7 @@ export function AddToCartBox({ product }: { product: Product }) {
             disabled={outOfStock || qty >= product.stock}
             onClick={() => setQty((n) => Math.min(product.stock, n + 1))}
             aria-label="Tăng số lượng"
-            className="px-3.5 py-2.5 text-sm text-stone-700 hover:bg-stone-100 disabled:text-stone-300"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill text-base text-ink transition-colors duration-150 hover:bg-paper-3 disabled:cursor-not-allowed disabled:opacity-45"
           >
             +
           </button>
@@ -62,35 +62,28 @@ export function AddToCartBox({ product }: { product: Product }) {
           type="button"
           disabled={outOfStock}
           onClick={handleAdd}
-          className={`flex-1 px-6 py-2.5 text-sm font-medium sm:flex-none ${
-            outOfStock
-              ? "cursor-not-allowed border border-stone-200 bg-stone-200 text-stone-500"
-              : added
-                ? "border border-stone-900 bg-stone-900 text-white"
-                : "btn-primary"
+          className={`flex-1 sm:flex-none ${
+            added ? "btn-secondary" : "btn-primary"
           }`}
         >
           {outOfStock
             ? "Tạm hết hàng"
             : added
-              ? "Đã thêm vào giỏ ✓"
+              ? "Đã thêm vào giỏ"
               : "Thêm vào giỏ hàng"}
         </button>
 
         {added && (
-          <Link
-            href="/cart"
-            className="text-sm font-medium text-[#722F37] hover:underline"
-          >
-            Xem giỏ hàng →
+          <Link href="/cart" className="cellar-link text-sm">
+            Mở giỏ hàng
           </Link>
         )}
       </div>
 
-      <p className="text-xs text-stone-500 tabular-nums">
+      <p className="text-sm text-muted tabular-nums">
         {outOfStock
           ? "Sản phẩm hiện tạm hết hàng."
-          : `Hiện còn ${product.stock} chai trong kho.`}
+          : `Hiện còn ${product.stock} chai trong hầm bảo quản.`}
       </p>
     </div>
   );

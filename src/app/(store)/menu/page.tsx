@@ -86,11 +86,11 @@ export default async function MenuPage({
   const initialPageItems = filtered.slice(pageStart, pageStart + MENU_PAGE_SIZE);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="border-b border-stone-200 pb-5">
-        <h1 className="text-2xl font-semibold text-stone-900">Menu rượu</h1>
-        <p className="mt-1 text-sm text-stone-600">
-          Chọn một hoặc nhiều loại rượu, kéo khoảng giá mong muốn hoặc tìm nhanh theo tên.
+    <div className="container py-12 lg:py-16">
+      <div className="border-b border-rule pb-8">
+        <h1 className="text-ink">Kệ rượu</h1>
+        <p className="lead mt-3 text-ink-2">
+          Chọn dòng rượu, vùng trồng hoặc kéo khoảng giá để tìm chai hợp vị.
         </p>
       </div>
 

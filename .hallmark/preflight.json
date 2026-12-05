@@ -1,0 +1,19 @@
+{
+  "scanned": "2026-12-06",
+  "findings": {
+    "fonts": "KineticBravely wordmark (/fonts/Kinetic Bravely.ttf, src/app/globals.css:3-13) + system sans-serif stack (src/app/globals.css:24)",
+    "palette": "Warm off-white #fafaf8, stone-900 ink, burgundy #722F37 brand accent, Tailwind stone scale (src/app/globals.css:16-50, 186-223)",
+    "motion": "Custom CSS keyframes (fade-up, fade-in, modal-pop, hero-zoom) + hover transitions (src/app/globals.css:79-183)",
+    "spacing": "Tailwind CSS v4 default 4pt scale, max-w-6xl storefront / max-w-7xl admin",
+    "framework": "Next.js 15.3.2 App Router + React 19 + Tailwind CSS v4.1.11 + Supabase SSR (package.json:12-27)"
+  },
+  "preserve": [
+    "Wineline wordmark (/fonts/Kinetic Bravely.ttf)",
+    "All routes, Supabase/API wiring, cart/checkout/auth/admin logic, Vietnamese copy & domain rules"
+  ],
+  "introduce": [
+    "Hallmark editorial theme & token system (tokens.css, base.css, @theme)",
+    "Storefront composition & hero discipline",
+    "Floor & Reflex gate compliance across storefront and app screens"
+  ]
+}

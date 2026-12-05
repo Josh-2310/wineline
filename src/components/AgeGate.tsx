@@ -38,49 +38,46 @@ export function AgeGate() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="age-gate-title"
-      className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-backdrop p-4"
     >
-      <div className="animate-pop w-full max-w-md border border-stone-200 bg-white p-8 text-stone-900 shadow-xl">
-        <p className="text-xs uppercase tracking-widest text-stone-500">
-          WineLine · Xác nhận độ tuổi
-        </p>
-        <h2 id="age-gate-title" className="mt-2 text-xl font-semibold">
+      <div className="well-lifted grained w-full max-w-md p-8 text-ink shadow-card sm:p-10">
+        <h2 id="age-gate-title" className="text-3xl text-ink">
           Bạn đã đủ 18 tuổi chưa?
         </h2>
 
         {status === "denied" ? (
-          <div className="mt-4 space-y-4 text-sm text-stone-600">
+          <div className="mt-4 space-y-4 text-base text-ink-2">
             <p>
-              Sản phẩm trên WineLine là đồ uống có cồn và chỉ dành cho người từ
-              đủ 18 tuổi trở lên theo quy định pháp luật Việt Nam.
+              Sản phẩm tại Wineline là đồ uống có cồn, chỉ phục vụ người từ đủ
+              18 tuổi trở lên theo quy định pháp luật Việt Nam.
             </p>
-            <p className="text-stone-500">
-              Vui lòng quay lại khi bạn đã đủ độ tuổi quy định.
+            <p className="text-sm text-muted">
+              Hẹn gặp lại khi bạn đã đủ độ tuổi quy định.
             </p>
           </div>
         ) : (
           <>
-            <p className="mt-3 text-sm leading-relaxed text-stone-600">
-              Website này trưng bày và bán các sản phẩm đồ uống có cồn. Vui lòng
-              xác nhận bạn đã đủ 18 tuổi để tiếp tục duyệt danh mục sản phẩm.
+            <p className="mt-4 text-base leading-relaxed text-ink-2">
+              Hầm rượu trưng bày và bán đồ uống có cồn. Vui lòng xác nhận độ
+              tuổi trước khi xem kệ rượu.
             </p>
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="btn-primary flex-1 px-4 py-2.5 text-sm font-medium"
+                className="btn-primary flex-1"
               >
                 Tôi đã đủ 18 tuổi
               </button>
               <button
                 type="button"
                 onClick={() => setStatus("denied")}
-                className="btn-secondary flex-1 px-4 py-2.5 text-sm font-medium"
+                className="btn-secondary flex-1"
               >
                 Chưa đủ 18 tuổi
               </button>
             </div>
-            <p className="mt-4 text-xs text-stone-500">
+            <p className="mt-6 text-xs text-muted">
               Thưởng thức có trách nhiệm. Đã uống rượu bia không lái xe.
             </p>
           </>

@@ -105,42 +105,34 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="border border-stone-200 bg-white p-7">
-        <p className="text-xs uppercase tracking-widest text-stone-500">
-          Tài khoản WineLine
-        </p>
-        <h1 className="mt-2 text-xl font-semibold text-stone-900">
-          Đăng ký tài khoản
-        </h1>
-        <p className="mt-1 text-sm text-stone-600">
+    <div className="container py-14 lg:py-20">
+      <div className="well grained mx-auto max-w-lg p-8 sm:p-10">
+        <h1 className="text-3xl text-ink">Đăng ký tài khoản</h1>
+        <p className="mt-2 text-sm text-ink-2">
           Dành cho khách hàng từ đủ 18 tuổi trở lên.
         </p>
 
         {!configured && (
-          <p className="mt-4 border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <p className="mt-5 rounded-card bg-paper-3 p-4 text-xs text-ink-2">
             Chưa cấu hình biến môi trường Supabase trong <code>.env.local</code>.
           </p>
         )}
 
         {notice ? (
-          <div className="mt-5 space-y-4">
-            <p className="border border-stone-200 bg-stone-50 p-3.5 text-sm text-stone-800">
+          <div className="mt-6 space-y-5">
+            <p className="rounded-card bg-paper-3 p-4 text-sm text-ink">
               {notice}
             </p>
-            <Link
-              href="/login"
-              className="btn-primary block w-full py-2.5 text-center text-sm font-medium"
-            >
+            <Link href="/login" className="btn-primary w-full">
               Chuyển tới trang đăng nhập
             </Link>
           </div>
         ) : (
-          <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div>
               <label
                 htmlFor="reg-fullname"
-                className="block text-xs font-medium text-stone-700"
+                className="block text-sm font-medium text-ink-2"
               >
                 Họ và tên * ({fullName.length}/{INPUT_LIMITS.fullNameMax})
               </label>
@@ -150,20 +142,19 @@ export default function RegisterPage() {
                 disabled={!configured}
                 maxLength={INPUT_LIMITS.fullNameMax}
                 autoComplete="name"
+                aria-invalid={Boolean(fieldErrors.full_name) || undefined}
                 value={fullName}
                 onChange={(e) => {
                   setFullName(e.target.value);
                   setFieldErrors((p) => ({ ...p, full_name: undefined }));
                 }}
                 placeholder="Nguyễn Văn A"
-                className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none disabled:bg-stone-100 ${
-                  fieldErrors.full_name
-                    ? "border-red-500"
-                    : "border-stone-300 focus:border-stone-600"
+                className={`field mt-2 text-sm ${
+                  fieldErrors.full_name ? "field-error" : ""
                 }`}
               />
               {fieldErrors.full_name && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.full_name}
                 </p>
               )}
@@ -172,7 +163,7 @@ export default function RegisterPage() {
             <div>
               <label
                 htmlFor="reg-username"
-                className="block text-xs font-medium text-stone-700"
+                className="block text-sm font-medium text-ink-2"
               >
                 Tên đăng nhập * ({username.length}/{INPUT_LIMITS.usernameMax})
               </label>
@@ -182,23 +173,23 @@ export default function RegisterPage() {
                 disabled={!configured}
                 maxLength={INPUT_LIMITS.usernameMax}
                 autoComplete="username"
+                aria-invalid={Boolean(fieldErrors.username) || undefined}
                 value={username}
                 onChange={(e) => {
                   setUsername(e.target.value);
                   setFieldErrors((p) => ({ ...p, username: undefined }));
                 }}
                 placeholder="nguyenvana_99"
-                className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none disabled:bg-stone-100 ${
-                  fieldErrors.username
-                    ? "border-red-500"
-                    : "border-stone-300 focus:border-stone-600"
+                className={`field mt-2 text-sm ${
+                  fieldErrors.username ? "field-error" : ""
                 }`}
               />
-              <p className="mt-1 text-[11px] text-stone-500">
-                3–{INPUT_LIMITS.usernameMax} ký tự, gồm chữ không dấu, số và dấu gạch dưới (_).
+              <p className="mt-1.5 text-xs text-muted">
+                Từ 3 đến {INPUT_LIMITS.usernameMax} ký tự, gồm chữ không dấu, số
+                và dấu gạch dưới (_).
               </p>
               {fieldErrors.username && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.username}
                 </p>
               )}
@@ -207,7 +198,7 @@ export default function RegisterPage() {
             <div>
               <label
                 htmlFor="reg-email"
-                className="block text-xs font-medium text-stone-700"
+                className="block text-sm font-medium text-ink-2"
               >
                 Email *
               </label>
@@ -217,27 +208,28 @@ export default function RegisterPage() {
                 disabled={!configured}
                 maxLength={INPUT_LIMITS.emailMax}
                 autoComplete="email"
+                aria-invalid={Boolean(fieldErrors.email) || undefined}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setFieldErrors((p) => ({ ...p, email: undefined }));
                 }}
                 placeholder="ban@example.com"
-                className={`mt-1 w-full border px-3 py-2 text-sm focus:outline-none disabled:bg-stone-100 ${
-                  fieldErrors.email
-                    ? "border-red-500"
-                    : "border-stone-300 focus:border-stone-600"
+                className={`field mt-2 text-sm ${
+                  fieldErrors.email ? "field-error" : ""
                 }`}
               />
               {fieldErrors.email && (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.email}</p>
+                <p className="field-help field-help-error">
+                  {fieldErrors.email}
+                </p>
               )}
             </div>
 
             <div>
               <label
                 htmlFor="reg-password"
-                className="block text-xs font-medium text-stone-700"
+                className="block text-sm font-medium text-ink-2"
               >
                 Mật khẩu *
               </label>
@@ -253,25 +245,26 @@ export default function RegisterPage() {
                   setFieldErrors((p) => ({ ...p, password: undefined }));
                 }}
               />
-              <ul className="mt-2 grid grid-cols-2 gap-1 text-[11px]">
-                <li className={pwRules.minLength ? "text-emerald-700" : "text-stone-500"}>
-                  {pwRules.minLength ? "✓" : "○"} 8–{INPUT_LIMITS.passwordMax} ký tự
+              <ul className="mt-3 grid grid-cols-2 gap-1.5 text-xs">
+                <li className={pwRules.minLength ? "text-ink" : "text-muted"}>
+                  {pwRules.minLength ? "Đạt:" : "Cần:"} 8 đến{" "}
+                  {INPUT_LIMITS.passwordMax} ký tự
                 </li>
-                <li className={pwRules.hasUpper ? "text-emerald-700" : "text-stone-500"}>
-                  {pwRules.hasUpper ? "✓" : "○"} Có chữ hoa (A–Z)
+                <li className={pwRules.hasUpper ? "text-ink" : "text-muted"}>
+                  {pwRules.hasUpper ? "Đạt:" : "Cần:"} Chữ hoa (A đến Z)
                 </li>
-                <li className={pwRules.hasLower ? "text-emerald-700" : "text-stone-500"}>
-                  {pwRules.hasLower ? "✓" : "○"} Có chữ thường (a–z)
+                <li className={pwRules.hasLower ? "text-ink" : "text-muted"}>
+                  {pwRules.hasLower ? "Đạt:" : "Cần:"} Chữ thường (a đến z)
                 </li>
-                <li className={pwRules.hasDigit ? "text-emerald-700" : "text-stone-500"}>
-                  {pwRules.hasDigit ? "✓" : "○"} Có chữ số (0–9)
+                <li className={pwRules.hasDigit ? "text-ink" : "text-muted"}>
+                  {pwRules.hasDigit ? "Đạt:" : "Cần:"} Chữ số (0 đến 9)
                 </li>
-                <li className={pwRules.hasSpecial ? "text-emerald-700" : "text-stone-500"}>
-                  {pwRules.hasSpecial ? "✓" : "○"} Có ký tự đặc biệt
+                <li className={pwRules.hasSpecial ? "text-ink" : "text-muted"}>
+                  {pwRules.hasSpecial ? "Đạt:" : "Cần:"} Ký tự đặc biệt
                 </li>
               </ul>
               {fieldErrors.password && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.password}
                 </p>
               )}
@@ -280,7 +273,7 @@ export default function RegisterPage() {
             <div>
               <label
                 htmlFor="reg-confirm-password"
-                className="block text-xs font-medium text-stone-700"
+                className="block text-sm font-medium text-ink-2"
               >
                 Nhập lại mật khẩu *
               </label>
@@ -297,14 +290,14 @@ export default function RegisterPage() {
                 }}
               />
               {fieldErrors.confirm_password && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.confirm_password}
                 </p>
               )}
             </div>
 
             {error && (
-              <p className="border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              <p className="rounded-card bg-error-surface px-4 py-3 text-sm text-error">
                 {error}
               </p>
             )}
@@ -312,19 +305,17 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={!configured || loading}
-              className="btn-primary w-full py-2.5 text-sm font-medium disabled:opacity-60"
+              aria-busy={loading}
+              className="btn-primary w-full"
             >
-              {loading ? "Đang tạo tài khoản..." : "Đăng ký"}
+              {loading ? "Đang tạo tài khoản…" : "Đăng ký"}
             </button>
           </form>
         )}
 
-        <p className="mt-5 border-t border-stone-200 pt-4 text-xs text-stone-600">
+        <p className="mt-6 border-t border-rule pt-5 text-sm text-muted">
           Đã có tài khoản?{" "}
-          <Link
-            href="/login"
-            className="font-medium text-[#722F37] hover:underline"
-          >
+          <Link href="/login" className="cellar-link font-medium">
             Đăng nhập ngay
           </Link>
         </p>

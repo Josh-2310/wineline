@@ -14,13 +14,11 @@ export default async function AdminCategoriesPage() {
   const categories = (data ?? []) as Category[];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-stone-900">
-          Quản lý danh mục rượu
-        </h1>
-        <p className="mt-1 text-sm text-stone-600">
-          Thêm mới, sắp xếp thứ tự hoặc chỉnh sửa mô tả cho các dòng rượu.
+    <div className="space-y-8">
+      <div className="border-b border-rule pb-6">
+        <h1 className="text-4xl text-ink">Danh mục rượu</h1>
+        <p className="mt-2 text-sm text-ink-2">
+          Thêm mới, sắp xếp thứ tự hoặc cập nhật mô tả cho từng dòng rượu trên kệ.
         </p>
       </div>
 

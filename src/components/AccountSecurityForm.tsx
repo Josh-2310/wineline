@@ -71,14 +71,14 @@ export function AccountSecurityForm() {
       <form
         noValidate
         onSubmit={handleChangePassword}
-        className="space-y-4 border border-stone-200 bg-white p-5"
+        className="well grained space-y-5 p-6"
       >
-        <h2 className="text-base font-semibold text-stone-900">Đổi mật khẩu</h2>
+        <h2 className="text-2xl text-ink">Đổi mật khẩu</h2>
 
         <div>
           <label
             htmlFor="acc-new-pw"
-            className="block text-xs font-medium text-stone-700"
+            className="block text-sm font-medium text-ink-2"
           >
             Mật khẩu mới *
           </label>
@@ -94,32 +94,35 @@ export function AccountSecurityForm() {
               setFieldErrors((prev) => ({ ...prev, newPassword: undefined }));
             }}
           />
-          <ul className="mt-2 grid grid-cols-2 gap-1 text-[11px]">
-            <li className={pwRules.minLength ? "text-emerald-700" : "text-stone-500"}>
-              {pwRules.minLength ? "✓" : "○"} 8–{INPUT_LIMITS.passwordMax} ký tự
+          <ul className="mt-3 grid grid-cols-2 gap-1.5 text-xs">
+            <li className={pwRules.minLength ? "text-ink" : "text-muted"}>
+              {pwRules.minLength ? "Đạt:" : "Cần:"} 8 đến{" "}
+              {INPUT_LIMITS.passwordMax} ký tự
             </li>
-            <li className={pwRules.hasUpper ? "text-emerald-700" : "text-stone-500"}>
-              {pwRules.hasUpper ? "✓" : "○"} Có chữ hoa
+            <li className={pwRules.hasUpper ? "text-ink" : "text-muted"}>
+              {pwRules.hasUpper ? "Đạt:" : "Cần:"} Có chữ hoa
             </li>
-            <li className={pwRules.hasLower ? "text-emerald-700" : "text-stone-500"}>
-              {pwRules.hasLower ? "✓" : "○"} Có chữ thường
+            <li className={pwRules.hasLower ? "text-ink" : "text-muted"}>
+              {pwRules.hasLower ? "Đạt:" : "Cần:"} Có chữ thường
             </li>
-            <li className={pwRules.hasDigit ? "text-emerald-700" : "text-stone-500"}>
-              {pwRules.hasDigit ? "✓" : "○"} Có chữ số
+            <li className={pwRules.hasDigit ? "text-ink" : "text-muted"}>
+              {pwRules.hasDigit ? "Đạt:" : "Cần:"} Có chữ số
             </li>
-            <li className={pwRules.hasSpecial ? "text-emerald-700" : "text-stone-500"}>
-              {pwRules.hasSpecial ? "✓" : "○"} Có ký tự đặc biệt
+            <li className={pwRules.hasSpecial ? "text-ink" : "text-muted"}>
+              {pwRules.hasSpecial ? "Đạt:" : "Cần:"} Ký tự đặc biệt
             </li>
           </ul>
           {fieldErrors.newPassword && (
-            <p className="mt-1 text-xs text-red-700">{fieldErrors.newPassword}</p>
+            <p className="field-help field-help-error">
+              {fieldErrors.newPassword}
+            </p>
           )}
         </div>
 
         <div>
           <label
             htmlFor="acc-confirm-pw"
-            className="block text-xs font-medium text-stone-700"
+            className="block text-sm font-medium text-ink-2"
           >
             Nhập lại mật khẩu mới *
           </label>
@@ -135,19 +138,19 @@ export function AccountSecurityForm() {
             }}
           />
           {fieldErrors.confirmPassword && (
-            <p className="mt-1 text-xs text-red-700">
+            <p className="field-help field-help-error">
               {fieldErrors.confirmPassword}
             </p>
           )}
         </div>
 
         {serverError && (
-          <p className="border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+          <p className="rounded-card bg-error-surface px-4 py-3 text-sm text-error">
             {serverError}
           </p>
         )}
         {success && (
-          <p className="border border-stone-300 bg-stone-50 px-3 py-2 text-xs text-stone-800">
+          <p className="rounded-card bg-paper-3 px-4 py-3 text-sm text-ink">
             {success}
           </p>
         )}
@@ -155,17 +158,18 @@ export function AccountSecurityForm() {
         <button
           type="submit"
           disabled={saving}
-          className="btn-primary w-full py-2.5 text-sm font-medium disabled:opacity-60"
+          aria-busy={saving}
+          className="btn-primary btn-compact w-full"
         >
-          {saving ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
+          {saving ? "Đang cập nhật…" : "Cập nhật mật khẩu"}
         </button>
       </form>
 
-      <div className="border border-stone-200 bg-white p-5">
+      <div className="well p-6">
         <button
           type="button"
           onClick={handleLogout}
-          className="btn-secondary w-full py-2.5 text-sm font-medium"
+          className="btn-secondary btn-compact w-full"
         >
           Đăng xuất tài khoản
         </button>

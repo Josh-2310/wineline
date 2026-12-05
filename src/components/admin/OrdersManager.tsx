@@ -34,7 +34,9 @@ export function OrdersManager({
   const [statusCounts, setStatusCounts] =
     useState<Record<OrderStatus, number>>(initialStatusCounts);
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
-  const [paymentFilter, setPaymentFilter] = useState<"all" | PaymentMethod>("all");
+  const [paymentFilter, setPaymentFilter] = useState<"all" | PaymentMethod>(
+    "all"
+  );
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -136,8 +138,8 @@ export function OrdersManager({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2">
           {FILTER_OPTIONS.map((opt) => {
             const count =
@@ -150,14 +152,13 @@ export function OrdersManager({
               <button
                 key={opt.value}
                 type="button"
+                aria-pressed={filter === opt.value}
                 onClick={() => {
                   setFilter(opt.value);
                   setPage(1);
                 }}
-                className={`border px-3 py-1.5 text-xs font-medium ${
-                  filter === opt.value
-                    ? "border-[#722F37] bg-[#722F37] text-white"
-                    : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+                className={`chip tabular-nums ${
+                  filter === opt.value ? "chip-active" : ""
                 }`}
               >
                 {opt.label} ({count})
@@ -166,17 +167,18 @@ export function OrdersManager({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <input
             type="search"
+            aria-label="Tìm đơn hàng"
             maxLength={60}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Tìm mã đơn, tên hoặc SĐT..."
-            className="w-56 border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
+            placeholder="Tìm mã đơn, tên hoặc SĐT…"
+            className="field w-60 text-sm"
           />
           <select
             aria-label="Lọc theo phương thức thanh toán"
@@ -185,7 +187,7 @@ export function OrdersManager({
               setPaymentFilter(e.target.value as "all" | PaymentMethod);
               setPage(1);
             }}
-            className="border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
+            className="field w-44 text-sm"
           >
             <option value="all">Mọi thanh toán</option>
             <option value="cod">COD</option>
@@ -195,29 +197,37 @@ export function OrdersManager({
       </div>
 
       {error && (
-        <p className="border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
+        <p className="rounded-card bg-error-surface px-4 py-3 text-sm text-error">
           {error}
         </p>
       )}
 
       {pageReady && effectiveTotal === 0 ? (
-        <div className="border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
+        <div className="well p-10 text-center text-sm text-muted">
           Không tìm thấy đơn hàng nào phù hợp.
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-5">
-          <div className="space-y-4 lg:col-span-3">
-            <div className="overflow-x-auto border border-stone-200 bg-white">
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
+                <thead className="border-b border-rule text-xs text-muted">
                   <tr>
-                    <th className="px-4 py-3 font-medium">Mã đơn</th>
-                    <th className="px-4 py-3 font-medium">Khách hàng</th>
-                    <th className="px-4 py-3 font-medium">Tổng tiền</th>
-                    <th className="px-4 py-3 font-medium">Trạng thái</th>
+                    <th className="px-4 py-3 font-medium whitespace-nowrap">
+                      Mã đơn
+                    </th>
+                    <th className="px-4 py-3 font-medium whitespace-nowrap">
+                      Khách hàng
+                    </th>
+                    <th className="px-4 py-3 font-medium whitespace-nowrap">
+                      Tổng tiền
+                    </th>
+                    <th className="px-4 py-3 font-medium whitespace-nowrap">
+                      Trạng thái
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-rule border-b border-rule">
                   {!pageReady
                     ? Array.from({ length: 5 }).map((_, i) => (
                         <tr key={i}>
@@ -232,30 +242,36 @@ export function OrdersManager({
                           <tr
                             key={order.id}
                             onClick={() => setSelectedId(order.id)}
-                            className={`cursor-pointer ${
-                              isSelected ? "bg-stone-100" : "hover:bg-stone-50"
+                            className={`cursor-pointer transition-colors duration-150 ${
+                              isSelected
+                                ? "bg-paper-3"
+                                : "hover:bg-paper-2"
                             }`}
                           >
-                            <td className="px-4 py-3 font-medium text-stone-900 tabular-nums">
+                            <td className="px-4 py-4 font-medium text-ink tabular-nums">
                               {order.order_code}
-                              <div className="text-xs font-normal text-stone-500">
-                                {new Date(order.created_at).toLocaleString("vi-VN")}
+                              <div className="mt-0.5 text-xs font-normal text-muted">
+                                {new Date(order.created_at).toLocaleString(
+                                  "vi-VN"
+                                )}
                               </div>
                             </td>
-                            <td className="px-4 py-3 text-stone-700">
+                            <td className="px-4 py-4 text-ink-2">
                               <div>{order.customer_name}</div>
-                              <div className="text-xs text-stone-500 tabular-nums">
+                              <div className="mt-0.5 text-xs text-muted tabular-nums">
                                 {order.customer_phone}
                               </div>
                             </td>
-                            <td className="px-4 py-3 font-medium tabular-nums">
+                            <td className="price-figure px-4 py-4 text-base">
                               {formatVnd(order.total)}
                             </td>
-                            <td className="px-4 py-3 text-xs text-stone-700">
+                            <td className="px-4 py-4 text-xs text-ink-2">
                               <div>{ORDER_STATUS_LABELS[order.status]}</div>
                               {order.transfer_bill_url && (
-                                <div className="mt-0.5 text-[11px] font-medium text-[#722F37]">
-                                  Có ảnh bill
+                                <div className="mt-1">
+                                  <span className="rounded-pill bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink">
+                                    Có biên lai
+                                  </span>
                                 </div>
                               )}
                             </td>
@@ -277,98 +293,102 @@ export function OrdersManager({
           </div>
 
           {selectedOrder && (
-            <div className="h-fit border border-stone-200 bg-white p-5 lg:col-span-2">
-              <div className="flex items-start justify-between gap-2">
+            <div className="well grained h-fit p-6 lg:col-span-5">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs text-stone-500">Chi tiết đơn hàng</p>
-                  <h2 className="mt-0.5 text-lg font-semibold text-stone-900 tabular-nums">
+                  <h2 className="text-2xl text-ink tabular-nums">
                     {selectedOrder.order_code}
                   </h2>
+                  <p className="mt-0.5 text-xs text-muted tabular-nums">
+                    {new Date(selectedOrder.created_at).toLocaleString("vi-VN")}
+                  </p>
                 </div>
-                <span className="border border-stone-300 px-2.5 py-1 text-xs text-stone-700">
+                <span className="rounded-pill bg-paper-3 px-3 py-1 text-xs font-medium text-ink">
                   {ORDER_STATUS_LABELS[selectedOrder.status]}
                 </span>
               </div>
 
-              <dl className="mt-4 space-y-1.5 border-y border-stone-200 py-3.5 text-xs">
+              <dl className="mt-5 space-y-2 border-y border-rule py-4 text-xs">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-stone-500">Người nhận</dt>
-                  <dd className="text-right font-medium text-stone-900">
+                  <dt className="text-muted">Người nhận</dt>
+                  <dd className="text-right font-medium text-ink">
                     {selectedOrder.customer_name}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-stone-500">Số điện thoại</dt>
-                  <dd className="text-right tabular-nums text-stone-900">
+                  <dt className="text-muted">Số điện thoại</dt>
+                  <dd className="text-right tabular-nums text-ink">
                     {selectedOrder.customer_phone}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-stone-500">Địa chỉ</dt>
-                  <dd className="text-right text-stone-800">
+                  <dt className="text-muted">Địa chỉ</dt>
+                  <dd className="text-right text-ink-2">
                     {selectedOrder.shipping_address}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-stone-500">Thanh toán</dt>
-                  <dd className="text-right text-stone-800">
+                  <dt className="text-muted">Thanh toán</dt>
+                  <dd className="text-right text-ink-2">
                     {PAYMENT_METHOD_LABELS[selectedOrder.payment_method]}
                   </dd>
                 </div>
                 {selectedOrder.note && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-stone-500">Ghi chú</dt>
-                    <dd className="text-right text-stone-800">
+                    <dt className="text-muted">Ghi chú</dt>
+                    <dd className="text-right text-ink-2">
                       {selectedOrder.note}
                     </dd>
                   </div>
                 )}
               </dl>
 
-              <div className="mt-4">
-                <p className="text-xs font-medium text-stone-500">Sản phẩm</p>
-                <ul className="mt-2 divide-y divide-stone-100 text-xs">
+              <div className="mt-5">
+                <h3 className="text-lg text-ink">Chai rượu trong đơn</h3>
+                <ul className="mt-3 divide-y divide-rule text-xs">
                   {(selectedOrder.items ?? []).map((item) => (
                     <li
                       key={item.id}
-                      className="flex justify-between gap-2 py-2"
+                      className="flex justify-between gap-3 py-2.5"
                     >
-                      <span className="text-stone-800">
+                      <span className="text-ink-2">
                         {item.product_name} × {item.quantity}
                       </span>
-                      <span className="shrink-0 tabular-nums text-stone-900">
+                      <span className="shrink-0 tabular-nums text-ink">
                         {formatVnd(item.line_total)}
                       </span>
                     </li>
                   ))}
                 </ul>
 
-                <div className="mt-3 space-y-1 border-t border-stone-200 pt-3 text-xs">
-                  <div className="flex justify-between text-stone-600">
+                <div className="mt-3 space-y-1.5 border-t border-rule pt-3 text-xs">
+                  <div className="flex justify-between text-ink-2">
                     <span>Tạm tính</span>
-                    <span className="tabular-nums">
+                    <span className="tabular-nums text-ink">
                       {formatVnd(selectedOrder.subtotal)}
                     </span>
                   </div>
                   {(selectedOrder.discount_amount ?? 0) > 0 && (
-                    <div className="flex justify-between text-[#722F37]">
+                    <div className="flex justify-between text-ink-2">
                       <span>Ưu đãi thành viên</span>
-                      <span className="tabular-nums">
+                      <span className="price-figure text-sm">
                         −{formatVnd(selectedOrder.discount_amount ?? 0)}
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between text-stone-600">
-                    <span>Phí ship</span>
-                    <span className="tabular-nums">
+                  <div className="flex justify-between text-ink-2">
+                    <span>Phí giao hàng</span>
+                    <span className="tabular-nums text-ink">
                       {selectedOrder.shipping_fee === 0
                         ? "Miễn phí"
                         : formatVnd(selectedOrder.shipping_fee)}
                     </span>
                   </div>
-                  <div className="flex justify-between pt-1 text-sm font-semibold text-stone-900">
-                    <span>Tổng cộng</span>
-                    <span className="tabular-nums">
+                  <div className="flex items-baseline justify-between pt-1">
+                    <span className="text-sm font-medium text-ink">
+                      Tổng cộng
+                    </span>
+                    <span className="price-figure text-xl">
                       {formatVnd(selectedOrder.total)}
                     </span>
                   </div>
@@ -376,21 +396,21 @@ export function OrdersManager({
               </div>
 
               {selectedOrder.payment_method === "bank_transfer" && (
-                <div className="mt-4 border-t border-stone-200 pt-4">
-                  <p className="text-xs font-medium text-stone-500">
-                    Ảnh bill chuyển khoản
+                <div className="mt-5 border-t border-rule pt-5">
+                  <p className="text-xs font-medium text-muted">
+                    Ảnh biên lai chuyển khoản
                   </p>
                   {selectedOrder.transfer_bill_signed_url ? (
-                    <div className="mt-2 space-y-2">
+                    <div className="mt-3 space-y-3">
                       <a
                         href={selectedOrder.transfer_bill_signed_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="block border border-stone-200 bg-white p-2 hover:border-stone-400"
+                        className="photo-ring block overflow-hidden rounded-card bg-paper-3 p-2"
                       >
                         <img
                           src={selectedOrder.transfer_bill_signed_url}
-                          alt={`Bill chuyển khoản đơn ${selectedOrder.order_code}`}
+                          alt={`Biên lai chuyển khoản đơn ${selectedOrder.order_code}`}
                           className="max-h-60 w-full object-contain"
                         />
                       </a>
@@ -398,25 +418,25 @@ export function OrdersManager({
                         href={selectedOrder.transfer_bill_signed_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="btn-secondary inline-block px-3 py-1.5 text-xs font-medium"
+                        className="btn-secondary btn-compact inline-flex"
                       >
-                        Mở ảnh bill kích thước đầy đủ ↗
+                        Mở ảnh biên lai
                       </a>
                     </div>
                   ) : (
-                    <p className="mt-1.5 text-xs text-stone-500">
-                      Khách hàng chưa tải lên ảnh bill cho đơn chuyển khoản này.
+                    <p className="mt-2 text-xs text-muted">
+                      Khách hàng chưa tải lên ảnh biên lai cho đơn này.
                     </p>
                   )}
                 </div>
               )}
 
               {ALLOWED_STATUS_TRANSITIONS[selectedOrder.status].length > 0 && (
-                <div className="mt-5 border-t border-stone-200 pt-4">
-                  <p className="text-xs font-medium text-stone-500">
+                <div className="mt-6 border-t border-rule pt-5">
+                  <p className="text-xs font-medium text-muted">
                     Chuyển trạng thái
                   </p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2.5">
                     {ALLOWED_STATUS_TRANSITIONS[selectedOrder.status].map(
                       (next) => (
                         <button
@@ -426,10 +446,11 @@ export function OrdersManager({
                           onClick={() =>
                             handleStatusChange(selectedOrder.id, next)
                           }
-                          className={`px-3 py-1.5 text-xs font-medium ${next === "cancelled"
+                          className={`btn-compact ${
+                            next === "cancelled"
                               ? "btn-secondary"
                               : "btn-primary"
-                            } disabled:opacity-50`}
+                          }`}
                         >
                           {ORDER_STATUS_LABELS[next]}
                         </button>

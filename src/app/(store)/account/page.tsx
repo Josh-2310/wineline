@@ -33,7 +33,9 @@ export default async function AccountPage() {
   const [{ data: profile }, { data: ordersData }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, email, username, full_name, role, membership_tier, created_at")
+      .select(
+        "id, email, username, full_name, role, membership_tier, created_at"
+      )
       .eq("id", user.id)
       .single(),
     supabase
@@ -55,88 +57,73 @@ export default async function AccountPage() {
   const orders = (ordersData ?? []) as Order[];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-5">
+    <div className="container py-12 lg:py-16">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-8">
         <div>
-          <h1 className="text-2xl font-semibold text-stone-900">
-            Thông tin tài khoản
-          </h1>
-          <p className="mt-1 text-sm text-stone-600">
-            Theo dõi hạng thành viên, lịch sử mua hàng và bảo mật tài khoản.
+          <h1 className="text-ink">Tài khoản của bạn</h1>
+          <p className="lead mt-3 text-ink-2">
+            Hạng thành viên, lịch sử đơn rượu và bảo mật đăng nhập.
           </p>
         </div>
         {profile?.role === "admin" && (
-          <Link
-            href="/admin"
-            className="btn-primary px-4 py-2 text-xs font-medium"
-          >
-            Mở Admin Dashboard →
+          <Link href="/admin" className="btn-secondary btn-compact">
+            Mở trang quản trị
           </Link>
         )}
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-3">
-        {/* Left: profile, membership tier, order history */}
-        <div className="space-y-6 lg:col-span-2">
-          {/* Profile & Membership */}
-          <section className="grid gap-4 sm:grid-cols-2">
-            <div className="border border-stone-200 bg-white p-5">
-              <p className="text-xs uppercase tracking-wider text-stone-500">
-                Hồ sơ
-              </p>
-              <p className="mt-2 text-lg font-semibold text-stone-900">
-                {fullName}
-              </p>
+      <div className="mt-10 grid gap-10 lg:grid-cols-12">
+        <div className="space-y-8 lg:col-span-8">
+          <section className="grid gap-6 sm:grid-cols-2">
+            <div className="well p-6">
+              <h2 className="text-xl text-ink">{fullName}</h2>
               {profile?.username && (
-                <p className="mt-0.5 text-xs font-medium text-stone-500">
-                  @{profile.username}
-                </p>
+                <p className="mt-1 text-sm text-muted">@{profile.username}</p>
               )}
-              <p className="mt-0.5 text-sm text-stone-600">{user.email}</p>
-              <p className="mt-3 text-xs text-stone-500">
-                Tham gia:{" "}
+              <p className="mt-1 text-sm text-ink-2">{user.email}</p>
+              <p className="mt-4 text-xs text-muted tabular-nums">
+                Tham gia ngày{" "}
                 {new Date(
                   profile?.created_at ?? user.created_at
                 ).toLocaleDateString("vi-VN")}
               </p>
             </div>
 
-            <div className="border border-stone-200 bg-white p-5">
-              <p className="text-xs uppercase tracking-wider text-stone-500">
-                Hạng thành viên
+            <div className="well grained p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl text-ink">{tierInfo.label}</h2>
+                <span className="rounded-pill bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">
+                  Hạng hiện tại
+                </span>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-ink-2">
+                {tierInfo.summary}
               </p>
-              <p className="mt-2 text-lg font-semibold text-[#722F37]">
-                {tierInfo.label}
-              </p>
-              <p className="mt-1 text-sm text-stone-600">{tierInfo.summary}</p>
             </div>
           </section>
 
-          {/* Membership perks table */}
-          <section className="border border-stone-200 bg-white p-5">
-            <h2 className="text-sm font-semibold text-stone-900">
-              Quyền lợi hạng thành viên
-            </h2>
-            <div className="mt-3 grid gap-3 text-xs sm:grid-cols-3">
+          <section className="well p-6">
+            <h2 className="text-2xl text-ink">Quyền lợi thành viên</h2>
+            <div className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
               {(["member", "vip", "svip"] as MembershipTier[]).map((key) => {
                 const info = MEMBERSHIP_CONFIG[key];
                 const isCurrent = tier === key;
                 return (
                   <div
                     key={key}
-                    className={`border p-3.5 ${
-                      isCurrent
-                        ? "border-[#722F37] bg-stone-50"
-                        : "border-stone-200 bg-white"
+                    className={`rounded-card p-5 ${
+                      isCurrent ? "bg-paper-3" : "bg-paper"
                     }`}
                   >
-                    <p className="font-semibold text-stone-900">
-                      {info.label}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-lg text-ink">{info.label}</h3>
                       {isCurrent && (
-                        <span className="ml-1.5 text-[#722F37]">(Hiện tại)</span>
+                        <span className="rounded-pill bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">
+                          Hiện tại
+                        </span>
                       )}
-                    </p>
-                    <p className="mt-1 leading-relaxed text-stone-600">
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-ink-2">
                       {info.summary}
                     </p>
                   </div>
@@ -145,79 +132,77 @@ export default async function AccountPage() {
             </div>
           </section>
 
-          {/* Order History */}
-          <section className="border border-stone-200 bg-white">
-            <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
-              <h2 className="text-base font-semibold text-stone-900">
+          <section className="well p-6 sm:p-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-rule pb-4">
+              <h2 className="text-2xl text-ink">
                 Lịch sử mua hàng ({orders.length})
               </h2>
-              <Link
-                href="/menu"
-                className="text-xs font-medium text-[#722F37] hover:underline"
-              >
-                Đặt thêm →
+              <Link href="/menu" className="cellar-link text-sm">
+                Chọn thêm rượu
               </Link>
             </div>
 
             {orders.length === 0 ? (
-              <div className="p-8 text-center text-sm text-stone-500">
+              <div className="py-10 text-center text-sm text-muted">
                 Bạn chưa có đơn hàng nào.
               </div>
             ) : (
-              <div className="divide-y divide-stone-200">
+              <div className="divide-y divide-rule">
                 {orders.map((order) => (
-                  <div key={order.id} className="p-5">
+                  <div key={order.id} className="py-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="font-semibold text-stone-900 tabular-nums">
+                        <p className="font-semibold text-ink tabular-nums">
                           {order.order_code}
                         </p>
-                        <p className="mt-0.5 text-xs text-stone-500">
-                          {new Date(order.created_at).toLocaleString("vi-VN")} ·{" "}
+                        <p className="mt-1 text-xs text-muted tabular-nums">
+                          {new Date(order.created_at).toLocaleString("vi-VN")},{" "}
                           {PAYMENT_METHOD_LABELS[order.payment_method]}
                         </p>
                       </div>
-                      <span className="border border-stone-300 bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-800">
+                      <span className="rounded-pill bg-paper-3 px-3 py-1 text-xs font-medium text-ink">
                         {ORDER_STATUS_LABELS[order.status]}
                       </span>
                     </div>
 
-                    <ul className="mt-3 divide-y divide-stone-100 border-t border-stone-100 text-xs">
+                    <ul className="mt-4 divide-y divide-rule border-t border-rule text-sm">
                       {(order.items ?? []).map((item) => (
                         <li
                           key={item.id}
-                          className="flex justify-between gap-3 py-2"
+                          className="flex justify-between gap-3 py-2.5"
                         >
-                          <span className="text-stone-700">
+                          <span className="text-ink-2">
                             {item.product_name} × {item.quantity}
                           </span>
-                          <span className="tabular-nums text-stone-900">
+                          <span className="tabular-nums text-ink">
                             {formatVnd(item.line_total)}
                           </span>
                         </li>
                       ))}
                     </ul>
 
-                    <div className="mt-2 space-y-1 border-t border-stone-200 pt-2.5 text-xs">
+                    <div className="mt-3 space-y-1.5 border-t border-rule pt-3 text-sm">
                       {(order.discount_amount ?? 0) > 0 && (
-                        <div className="flex justify-between text-[#722F37]">
+                        <div className="flex justify-between text-ink-2">
                           <span>Ưu đãi thành viên</span>
-                          <span className="tabular-nums">
+                          <span className="price-figure text-base">
                             −{formatVnd(order.discount_amount ?? 0)}
                           </span>
                         </div>
                       )}
-                      <div className="flex justify-between text-stone-600">
+                      <div className="flex justify-between text-ink-2">
                         <span>Phí giao hàng</span>
-                        <span className="tabular-nums">
+                        <span className="tabular-nums text-ink">
                           {order.shipping_fee === 0
                             ? "Miễn phí"
                             : formatVnd(order.shipping_fee)}
                         </span>
                       </div>
-                      <div className="flex justify-between pt-1 text-sm font-semibold text-stone-900">
-                        <span>Tổng thanh toán</span>
-                        <span className="tabular-nums">
+                      <div className="flex items-baseline justify-between pt-1">
+                        <span className="font-medium text-ink">
+                          Tổng thanh toán
+                        </span>
+                        <span className="price-figure text-xl">
                           {formatVnd(order.total)}
                         </span>
                       </div>
@@ -229,8 +214,7 @@ export default async function AccountPage() {
           </section>
         </div>
 
-        {/* Right: password change & logout */}
-        <aside>
+        <aside className="lg:col-span-4">
           <AccountSecurityForm />
         </aside>
       </div>

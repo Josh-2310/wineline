@@ -108,22 +108,19 @@ export function CustomersManager({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2">
           {(["all", "member", "vip", "svip"] as const).map((key) => (
             <button
               key={key}
               type="button"
+              aria-pressed={tierFilter === key}
               onClick={() => {
                 setTierFilter(key);
                 setPage(1);
               }}
-              className={`border px-3 py-1.5 text-xs font-medium ${
-                tierFilter === key
-                  ? "border-[#722F37] bg-[#722F37] text-white"
-                  : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
-              }`}
+              className={`chip ${tierFilter === key ? "chip-active" : ""}`}
             >
               {key === "all" ? "Tất cả" : MEMBERSHIP_CONFIG[key].label}
             </button>
@@ -132,40 +129,49 @@ export function CustomersManager({
 
         <input
           type="search"
+          aria-label="Tìm khách hàng"
           maxLength={60}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder="Tìm tên, @username hoặc email..."
-          className="w-64 border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
+          placeholder="Tìm tên, @username hoặc email…"
+          className="field w-full text-sm sm:w-72"
         />
       </div>
 
       {error && (
-        <p className="border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
+        <p className="rounded-card bg-error-surface px-4 py-3 text-sm text-error">
           {error}
         </p>
       )}
 
-      <div className="overflow-x-auto border border-stone-200 bg-white">
+      <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
+          <thead className="border-b border-rule text-xs text-muted">
             <tr>
-              <th className="px-4 py-3 font-medium">Khách hàng</th>
-              <th className="px-4 py-3 font-medium">Email</th>
-              <th className="px-4 py-3 font-medium">Đơn hoàn tất</th>
-              <th className="px-4 py-3 font-medium">Tổng chi tiêu</th>
-              <th className="px-4 py-3 font-medium">Hạng thành viên</th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                Khách hàng
+              </th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">Email</th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                Đơn hoàn tất
+              </th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                Tổng chi tiêu
+              </th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                Hạng thành viên
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-rule border-b border-rule">
             {!pageReady ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i}>
                   <td colSpan={5} className="px-4 py-3">
-                    <div className="skeleton h-9 w-full" />
+                    <div className="skeleton h-10 w-full" />
                   </td>
                 </tr>
               ))
@@ -173,41 +179,48 @@ export function CustomersManager({
               <tr>
                 <td
                   colSpan={5}
-                  className="px-4 py-8 text-center text-xs text-stone-500"
+                  className="px-4 py-10 text-center text-sm text-muted"
                 >
                   Không có tài khoản nào phù hợp.
                 </td>
               </tr>
             ) : (
               pageCustomers.map((customer) => (
-                <tr key={customer.id} className="hover:bg-stone-50">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-stone-900">
-                      {customer.full_name || "Chưa đặt tên"}
+                <tr
+                  key={customer.id}
+                  className="transition-colors duration-150 hover:bg-paper-2"
+                >
+                  <td className="px-4 py-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-ink">
+                        {customer.full_name || "Chưa đặt tên"}
+                      </span>
                       {customer.role === "admin" && (
-                        <span className="ml-2 border border-stone-300 px-1.5 py-0.5 text-[10px] uppercase text-stone-600">
-                          Admin
+                        <span className="rounded-pill bg-paper-3 px-2.5 py-0.5 text-xs text-ink-2">
+                          Quản trị
                         </span>
                       )}
-                    </p>
+                    </div>
                     {customer.username && (
-                      <p className="text-xs text-stone-500">
+                      <p className="mt-0.5 text-xs text-muted">
                         @{customer.username}
                       </p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-stone-600">
-                    {customer.email ?? "—"}
+                  <td className="px-4 py-4 text-xs text-ink-2">
+                    {customer.email ?? "Chưa có"}
                   </td>
-                  <td className="px-4 py-3 text-xs tabular-nums text-stone-700">
+                  <td className="px-4 py-4 text-sm tabular-nums text-ink-2">
                     {customer.orderCount}
                   </td>
-                  <td className="px-4 py-3 font-medium tabular-nums">
+                  <td className="price-figure px-4 py-4 text-base">
                     {formatVnd(customer.totalSpent)}
                   </td>
-                  <td className="px-4 py-3 text-xs">
+                  <td className="px-4 py-4 text-xs">
                     <select
-                      aria-label={`Hạng thành viên của ${customer.email ?? customer.id}`}
+                      aria-label={`Hạng thành viên của ${
+                        customer.email ?? customer.id
+                      }`}
                       disabled={updatingId === customer.id}
                       value={customer.membership_tier}
                       onChange={(e) =>
@@ -216,11 +229,13 @@ export function CustomersManager({
                           e.target.value as MembershipTier
                         )
                       }
-                      className="border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800 focus:border-stone-600 focus:outline-none disabled:opacity-50"
+                      className="field min-w-52 text-xs"
                     >
                       <option value="member">Thành viên Thường</option>
-                      <option value="vip">VIP (Freeship + Giảm 5%)</option>
-                      <option value="svip">SVIP (Freeship + Giảm 15%)</option>
+                      <option value="vip">VIP (Miễn phí ship, giảm 5%)</option>
+                      <option value="svip">
+                        SVIP (Miễn phí ship, giảm 15%)
+                      </option>
                     </select>
                   </td>
                 </tr>

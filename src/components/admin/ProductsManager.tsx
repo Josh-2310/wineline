@@ -263,24 +263,23 @@ export function ProductsManager({
   }
 
   const inputClass = (hasErr?: string) =>
-    `mt-1 w-full border px-3 py-2 text-sm focus:outline-none ${
-      hasErr ? "border-red-500" : "border-stone-300 focus:border-stone-600"
-    }`;
+    `field mt-2 text-sm ${hasErr ? "field-error" : ""}`;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <input
             type="search"
+            aria-label="Tìm sản phẩm"
             maxLength={INPUT_LIMITS.searchMax}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Tìm tên rượu hoặc xuất xứ..."
-            className="w-56 border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
+            placeholder="Tìm tên rượu hoặc xuất xứ…"
+            className="field w-64 text-sm"
           />
           <select
             aria-label="Lọc theo danh mục"
@@ -289,7 +288,7 @@ export function ProductsManager({
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
-            className="border border-stone-300 bg-white px-3 py-1.5 text-xs focus:border-stone-600 focus:outline-none"
+            className="field w-48 text-sm"
           >
             <option value="">Tất cả loại rượu</option>
             {categories.map((c) => (
@@ -298,7 +297,7 @@ export function ProductsManager({
               </option>
             ))}
           </select>
-          <span className="text-xs text-stone-500 tabular-nums">
+          <span className="text-xs text-muted tabular-nums">
             ({effectiveTotal}/{totalCount})
           </span>
         </div>
@@ -306,14 +305,14 @@ export function ProductsManager({
         <button
           type="button"
           onClick={openCreate}
-          className="btn-primary px-4 py-2 text-xs font-medium"
+          className="btn-primary btn-compact"
         >
-          + Thêm sản phẩm
+          Thêm sản phẩm
         </button>
       </div>
 
       {error && (
-        <p className="border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
+        <p className="rounded-card bg-error-surface px-4 py-3 text-sm text-error">
           {error}
         </p>
       )}
@@ -322,29 +321,31 @@ export function ProductsManager({
         <form
           noValidate
           onSubmit={handleSave}
-          className="space-y-4 border border-stone-300 bg-white p-6"
+          className="well grained space-y-5 p-6"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-stone-900">
+          <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-4">
+            <h2 className="text-2xl text-ink">
               {editing.id ? "Cập nhật sản phẩm" : "Thêm sản phẩm mới"}
             </h2>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="text-xs text-stone-500 hover:text-stone-900"
+              className="cellar-link text-xs text-muted"
             >
               Đóng
             </button>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-stone-700">
-                Tên sản phẩm * ({editing.name.length}/{INPUT_LIMITS.productNameMax})
+              <label className="block text-sm font-medium text-ink-2">
+                Tên sản phẩm * ({editing.name.length}/
+                {INPUT_LIMITS.productNameMax})
               </label>
               <input
                 type="text"
                 maxLength={INPUT_LIMITS.productNameMax}
+                aria-invalid={Boolean(fieldErrors.name) || undefined}
                 value={editing.name}
                 onChange={(e) => {
                   setEditing({ ...editing, name: e.target.value });
@@ -353,23 +354,26 @@ export function ProductsManager({
                 className={inputClass(fieldErrors.name)}
               />
               {fieldErrors.name && (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.name}</p>
+                <p className="field-help field-help-error">
+                  {fieldErrors.name}
+                </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label className="block text-sm font-medium text-ink-2">
                 Phân loại *
               </label>
               <select
+                aria-invalid={Boolean(fieldErrors.category_id) || undefined}
                 value={editing.category_id}
                 onChange={(e) => {
                   setEditing({ ...editing, category_id: e.target.value });
                   setFieldErrors((p) => ({ ...p, category_id: undefined }));
                 }}
-                className={`${inputClass(fieldErrors.category_id)} bg-white`}
+                className={inputClass(fieldErrors.category_id)}
               >
-                <option value="">-- Chọn loại rượu --</option>
+                <option value="">Chọn loại rượu</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -377,34 +381,37 @@ export function ProductsManager({
                 ))}
               </select>
               {fieldErrors.category_id && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.category_id}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label className="block text-sm font-medium text-ink-2">
                 Xuất xứ * ({editing.origin.length}/{INPUT_LIMITS.originMax})
               </label>
               <input
                 type="text"
                 maxLength={INPUT_LIMITS.originMax}
+                aria-invalid={Boolean(fieldErrors.origin) || undefined}
                 value={editing.origin}
                 onChange={(e) => {
                   setEditing({ ...editing, origin: e.target.value });
                   setFieldErrors((p) => ({ ...p, origin: undefined }));
                 }}
-                placeholder="Pháp, Ý, Nhật Bản..."
+                placeholder="Pháp, Ý, Nhật Bản…"
                 className={inputClass(fieldErrors.origin)}
               />
               {fieldErrors.origin && (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.origin}</p>
+                <p className="field-help field-help-error">
+                  {fieldErrors.origin}
+                </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label className="block text-sm font-medium text-ink-2">
                 Giá bán (VNĐ) *
               </label>
               <input
@@ -412,6 +419,7 @@ export function ProductsManager({
                 min={1000}
                 max={500000000}
                 step={1000}
+                aria-invalid={Boolean(fieldErrors.price) || undefined}
                 value={editing.price}
                 onChange={(e) => {
                   setEditing({ ...editing, price: e.target.value });
@@ -420,18 +428,21 @@ export function ProductsManager({
                 className={`${inputClass(fieldErrors.price)} tabular-nums`}
               />
               {fieldErrors.price && (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.price}</p>
+                <p className="field-help field-help-error">
+                  {fieldErrors.price}
+                </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label className="block text-sm font-medium text-ink-2">
                 Tồn kho *
               </label>
               <input
                 type="number"
                 min={0}
                 max={100000}
+                aria-invalid={Boolean(fieldErrors.stock) || undefined}
                 value={editing.stock}
                 onChange={(e) => {
                   setEditing({ ...editing, stock: e.target.value });
@@ -440,19 +451,22 @@ export function ProductsManager({
                 className={`${inputClass(fieldErrors.stock)} tabular-nums`}
               />
               {fieldErrors.stock && (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.stock}</p>
+                <p className="field-help field-help-error">
+                  {fieldErrors.stock}
+                </p>
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-stone-700">
+                <label className="block text-sm font-medium text-ink-2">
                   Dung tích (ml) *
                 </label>
                 <input
                   type="number"
                   min={50}
                   max={10000}
+                  aria-invalid={Boolean(fieldErrors.volume_ml) || undefined}
                   value={editing.volume_ml}
                   onChange={(e) => {
                     setEditing({ ...editing, volume_ml: e.target.value });
@@ -461,14 +475,14 @@ export function ProductsManager({
                   className={`${inputClass(fieldErrors.volume_ml)} tabular-nums`}
                 />
                 {fieldErrors.volume_ml && (
-                  <p className="mt-1 text-xs text-red-700">
+                  <p className="field-help field-help-error">
                     {fieldErrors.volume_ml}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-stone-700">
+                <label className="block text-sm font-medium text-ink-2">
                   Nồng độ (% ABV) *
                 </label>
                 <input
@@ -476,6 +490,7 @@ export function ProductsManager({
                   min={0}
                   max={95}
                   step="0.1"
+                  aria-invalid={Boolean(fieldErrors.abv) || undefined}
                   value={editing.abv}
                   onChange={(e) => {
                     setEditing({ ...editing, abv: e.target.value });
@@ -484,124 +499,134 @@ export function ProductsManager({
                   className={`${inputClass(fieldErrors.abv)} tabular-nums`}
                 />
                 {fieldErrors.abv && (
-                  <p className="mt-1 text-xs text-red-700">{fieldErrors.abv}</p>
+                  <p className="field-help field-help-error">
+                    {fieldErrors.abv}
+                  </p>
                 )}
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-stone-700">
-              URL ảnh sản phẩm (tùy chọn · tối đa {INPUT_LIMITS.imageUrlMax} ký tự)
+            <label className="block text-sm font-medium text-ink-2">
+              URL ảnh sản phẩm (tùy chọn, tối đa {INPUT_LIMITS.imageUrlMax} ký
+              tự)
             </label>
             <input
               type="url"
               maxLength={INPUT_LIMITS.imageUrlMax}
+              aria-invalid={Boolean(fieldErrors.image_url) || undefined}
               value={editing.image_url}
               onChange={(e) => {
                 setEditing({ ...editing, image_url: e.target.value });
                 setFieldErrors((p) => ({ ...p, image_url: undefined }));
               }}
-              placeholder="https://..."
+              placeholder="https://…"
               className={inputClass(fieldErrors.image_url)}
             />
             {fieldErrors.image_url && (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.image_url}</p>
+              <p className="field-help field-help-error">
+                {fieldErrors.image_url}
+              </p>
             )}
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label className="block text-sm font-medium text-ink-2">
                 Mô tả hương vị ({editing.tasting_notes.length}/
                 {INPUT_LIMITS.tastingNotesMax})
               </label>
               <textarea
                 rows={3}
                 maxLength={INPUT_LIMITS.tastingNotesMax}
+                aria-invalid={Boolean(fieldErrors.tasting_notes) || undefined}
                 value={editing.tasting_notes}
                 onChange={(e) => {
                   setEditing({ ...editing, tasting_notes: e.target.value });
                   setFieldErrors((p) => ({ ...p, tasting_notes: undefined }));
                 }}
-                className={inputClass(fieldErrors.tasting_notes)}
+                className={`${inputClass(fieldErrors.tasting_notes)} py-2.5`}
               />
               {fieldErrors.tasting_notes && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.tasting_notes}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label className="block text-sm font-medium text-ink-2">
                 Kết hợp món ăn ({editing.food_pairing.length}/
                 {INPUT_LIMITS.foodPairingMax})
               </label>
               <textarea
                 rows={3}
                 maxLength={INPUT_LIMITS.foodPairingMax}
+                aria-invalid={Boolean(fieldErrors.food_pairing) || undefined}
                 value={editing.food_pairing}
                 onChange={(e) => {
                   setEditing({ ...editing, food_pairing: e.target.value });
                   setFieldErrors((p) => ({ ...p, food_pairing: undefined }));
                 }}
-                className={inputClass(fieldErrors.food_pairing)}
+                className={`${inputClass(fieldErrors.food_pairing)} py-2.5`}
               />
               {fieldErrors.food_pairing && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.food_pairing}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700">
+              <label className="block text-sm font-medium text-ink-2">
                 Hướng dẫn bảo quản ({editing.storage_guide.length}/
                 {INPUT_LIMITS.storageGuideMax})
               </label>
               <textarea
                 rows={3}
                 maxLength={INPUT_LIMITS.storageGuideMax}
+                aria-invalid={Boolean(fieldErrors.storage_guide) || undefined}
                 value={editing.storage_guide}
                 onChange={(e) => {
                   setEditing({ ...editing, storage_guide: e.target.value });
                   setFieldErrors((p) => ({ ...p, storage_guide: undefined }));
                 }}
-                className={inputClass(fieldErrors.storage_guide)}
+                className={`${inputClass(fieldErrors.storage_guide)} py-2.5`}
               />
               {fieldErrors.storage_guide && (
-                <p className="mt-1 text-xs text-red-700">
+                <p className="field-help field-help-error">
                   {fieldErrors.storage_guide}
                 </p>
               )}
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-stone-700">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-2">
             <input
               type="checkbox"
               checked={editing.is_active}
               onChange={(e) =>
                 setEditing({ ...editing, is_active: e.target.checked })
               }
-              className="accent-[#722F37]"
+              className="h-4 w-4 accent-accent"
             />
-            Hiển thị sản phẩm trên trang bán hàng
+            Hiển thị sản phẩm trên kệ bán hàng
           </label>
 
-          <div className="flex gap-2.5 pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <button
               type="submit"
               disabled={saving}
-              className="btn-primary px-5 py-2 text-xs font-medium disabled:opacity-60"
+              aria-busy={saving}
+              className="btn-primary btn-compact"
             >
-              {saving ? "Đang lưu..." : "Lưu sản phẩm"}
+              {saving ? "Đang lưu…" : "Lưu sản phẩm"}
             </button>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="btn-secondary px-4 py-2 text-xs font-medium"
+              className="btn-secondary btn-compact"
             >
               Hủy
             </button>
@@ -609,24 +634,32 @@ export function ProductsManager({
         </form>
       )}
 
-      <div className="overflow-x-auto border border-stone-200 bg-white">
+      <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
+          <thead className="border-b border-rule text-xs text-muted">
             <tr>
-              <th className="px-4 py-3 font-medium">Sản phẩm</th>
-              <th className="px-4 py-3 font-medium">Loại</th>
-              <th className="px-4 py-3 font-medium">Giá</th>
-              <th className="px-4 py-3 font-medium">Tồn kho</th>
-              <th className="px-4 py-3 font-medium">Hiển thị</th>
-              <th className="px-4 py-3 text-right font-medium">Thao tác</th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                Sản phẩm
+              </th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">Loại</th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">Giá</th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                Tồn kho
+              </th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">
+                Hiển thị
+              </th>
+              <th className="px-4 py-3 text-right font-medium whitespace-nowrap">
+                Thao tác
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-rule border-b border-rule">
             {!pageReady ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i}>
                   <td colSpan={6} className="px-4 py-3">
-                    <div className="skeleton h-9 w-full" />
+                    <div className="skeleton h-10 w-full" />
                   </td>
                 </tr>
               ))
@@ -634,76 +667,78 @@ export function ProductsManager({
               <tr>
                 <td
                   colSpan={6}
-                  className="px-4 py-8 text-center text-xs text-stone-500"
+                  className="px-4 py-10 text-center text-sm text-muted"
                 >
                   Không tìm thấy sản phẩm nào phù hợp.
                 </td>
               </tr>
             ) : (
               pageProducts.map((product) => (
-                <tr key={product.id} className="hover:bg-stone-50">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-stone-900">{product.name}</p>
-                    <p className="text-xs text-stone-500 tabular-nums">
-                      {product.origin} · {product.volume_ml}ml · {product.abv}% ABV
+                <tr
+                  key={product.id}
+                  className="transition-colors duration-150 hover:bg-paper-2"
+                >
+                  <td className="px-4 py-4">
+                    <p className="font-medium text-ink">{product.name}</p>
+                    <p className="mt-0.5 text-xs text-muted tabular-nums">
+                      {product.origin}, {product.volume_ml} ml, {product.abv}%
+                      ABV
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-xs text-stone-600">
-                    {product.category?.name ?? "—"}
+                  <td className="px-4 py-4 text-xs text-ink-2">
+                    {product.category?.name ?? "Chưa phân loại"}
                   </td>
-                  <td className="px-4 py-3 font-medium tabular-nums">
+                  <td className="price-figure px-4 py-4 text-base">
                     {formatVnd(product.price)}
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="inline-flex items-center gap-1.5">
+                  <td className="px-4 py-4">
+                    <div className="inline-flex items-center gap-1.5 rounded-pill border border-rule bg-paper-2 px-1">
                       <button
                         type="button"
                         onClick={() => handleQuickStock(product, -1)}
                         disabled={product.stock <= 0}
                         aria-label="Giảm 1 tồn kho"
-                        className="h-6 w-6 border border-stone-300 bg-white text-xs hover:bg-stone-100 disabled:text-stone-300"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-pill text-xs text-ink transition-colors duration-150 hover:bg-paper-3 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         −
                       </button>
-                      <span className="w-8 text-center text-xs font-medium tabular-nums">
+                      <span className="w-8 text-center text-xs font-medium text-ink tabular-nums">
                         {product.stock}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleQuickStock(product, 1)}
                         aria-label="Tăng 1 tồn kho"
-                        className="h-6 w-6 border border-stone-300 bg-white text-xs hover:bg-stone-100"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-pill text-xs text-ink transition-colors duration-150 hover:bg-paper-3"
                       >
                         +
                       </button>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-xs">
+                  <td className="px-4 py-4 text-xs">
                     <button
                       type="button"
                       onClick={() => handleToggleActive(product)}
-                      className={`border px-2.5 py-1 ${
-                        product.is_active
-                          ? "border-stone-300 text-stone-800 hover:bg-stone-100"
-                          : "border-stone-200 bg-stone-100 text-stone-500"
+                      className={`chip ${
+                        product.is_active ? "chip-active" : ""
                       }`}
                     >
                       {product.is_active ? "Đang hiện" : "Đang ẩn"}
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-right text-xs">
-                    <div className="inline-flex gap-3">
+                  <td className="px-4 py-4 text-right text-xs whitespace-nowrap">
+                    <div className="inline-flex gap-4">
                       <button
                         type="button"
                         onClick={() => openEdit(product)}
-                        className="font-medium text-stone-700 hover:text-[#722F37]"
+                        className="cellar-link font-medium"
                       >
                         Sửa
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(product)}
-                        className="text-stone-500 hover:text-red-700"
+                        className="cellar-link text-muted hover:text-error"
                       >
                         Xóa
                       </button>

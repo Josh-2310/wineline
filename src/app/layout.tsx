@@ -3,9 +3,9 @@ import { CartProvider } from "@/components/CartProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "WineLine — Rượu vang & rượu mạnh tuyển chọn",
+  title: "Wineline — Hầm rượu vang & rượu mạnh tuyển chọn",
   description:
-    "Cửa hàng rượu vang, whisky, gin và rượu trái cây tuyển chọn. Thông tin minh bạch, đặt hàng nhanh, giao hàng cẩn thận.",
+    "Cửa hàng rượu vang, whisky, gin và rượu trái cây lưu kho chuẩn nhiệt độ, thông tin minh bạch, giao hàng cẩn thận.",
 };
 
 const supabaseOrigin = (() => {
@@ -26,6 +26,16 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:opsz,SOFT,wght@9..144,100,400&display=swap"
+          rel="stylesheet"
+        />
         <link
           rel="preload"
           href="/fonts/Kinetic%20Bravely.ttf"
@@ -33,9 +43,11 @@ export default function RootLayout({
           type="font/ttf"
           crossOrigin="anonymous"
         />
+        <link rel="preconnect" href="https://sanhruou.com" />
+        <link rel="dns-prefetch" href="https://sanhruou.com" />
         {supabaseOrigin && <link rel="preconnect" href={supabaseOrigin} />}
       </head>
-      <body className="min-h-screen bg-[#fafaf8] text-stone-900">
+      <body className="min-h-screen bg-paper text-ink">
         <CartProvider>{children}</CartProvider>
       </body>
     </html>

@@ -18,9 +18,10 @@ export function AdminNav({ adminEmail }: { adminEmail: string | null }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  // Chỉ tải trang hiện tại trước; sau khi ổn định mới dần dần tải ngầm các mục còn lại
   useEffect(() => {
-    const remaining = LINKS.map((l) => l.href).filter((href) => href !== pathname);
+    const remaining = LINKS.map((l) => l.href).filter(
+      (href) => href !== pathname
+    );
     const timers = remaining.map((href, idx) =>
       setTimeout(() => {
         router.prefetch(href);
@@ -39,21 +40,24 @@ export function AdminNav({ adminEmail }: { adminEmail: string | null }) {
   }
 
   return (
-    <div className="border border-stone-200 bg-white p-4">
-      <div className="border-b border-stone-200 pb-3">
+    <div className="well grained p-5">
+      <div className="border-b border-rule pb-4">
         <Link
           href="/admin"
           prefetch={false}
-          className="font-brand text-xl tracking-wide text-stone-900"
+          className="wordmark text-xl text-ink decoration-accent decoration-1 underline-offset-4 hover:underline"
         >
-          Wineline Admin
+          Wineline
         </Link>
         {adminEmail && (
-          <p className="mt-0.5 truncate text-xs text-stone-500">{adminEmail}</p>
+          <p className="mt-1 truncate text-xs text-muted">{adminEmail}</p>
         )}
       </div>
 
-      <nav aria-label="Điều hướng quản trị" className="mt-3 flex flex-col gap-1.5">
+      <nav
+        aria-label="Điều hướng quản trị"
+        className="mt-4 flex flex-col gap-1.5"
+      >
         {LINKS.map((item) => {
           const active =
             item.href === "/admin"
@@ -64,10 +68,10 @@ export function AdminNav({ adminEmail }: { adminEmail: string | null }) {
               key={item.href}
               href={item.href}
               prefetch={false}
-              className={`border px-3 py-2 text-sm font-medium ${
+              className={`rounded-pill px-4 py-2.5 text-sm font-medium transition-colors duration-150 ${
                 active
-                  ? "border-[#722F37] bg-[#722F37] text-white shadow-xs"
-                  : "border-transparent text-stone-700 hover:translate-x-0.5 hover:border-stone-200 hover:bg-stone-100 hover:text-stone-900"
+                  ? "bg-accent text-accent-ink"
+                  : "text-ink-2 hover:bg-paper-3 hover:text-ink"
               }`}
             >
               {item.label}
@@ -76,18 +80,18 @@ export function AdminNav({ adminEmail }: { adminEmail: string | null }) {
         })}
       </nav>
 
-      <div className="mt-4 flex flex-col gap-2 border-t border-stone-200 pt-4">
+      <div className="mt-5 flex flex-col gap-2.5 border-t border-rule pt-4">
         <Link
           href="/"
           prefetch={false}
-          className="btn-secondary w-full py-2 text-center text-xs font-medium"
+          className="btn-secondary btn-compact w-full"
         >
-          ← Về trang bán hàng
+          Về trang bán hàng
         </Link>
         <button
           type="button"
           onClick={handleLogout}
-          className="btn-secondary w-full py-2 text-xs font-medium"
+          className="btn-secondary btn-compact w-full"
         >
           Đăng xuất
         </button>

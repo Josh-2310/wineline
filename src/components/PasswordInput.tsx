@@ -26,7 +26,7 @@ export function PasswordInput({
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="relative mt-1">
+    <div className="relative mt-2">
       <input
         id={id}
         type={visible ? "text" : "password"}
@@ -34,13 +34,10 @@ export function PasswordInput({
         value={value}
         maxLength={maxLength}
         autoComplete={autoComplete}
+        aria-invalid={hasError || undefined}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full border py-2 pl-3 pr-10 text-sm focus:outline-none disabled:bg-stone-100 ${
-          hasError
-            ? "border-red-500"
-            : "border-stone-300 focus:border-stone-600"
-        }`}
+        className={`field pr-12 text-sm ${hasError ? "field-error" : ""}`}
       />
       <button
         type="button"
@@ -48,12 +45,12 @@ export function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
         title={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-stone-500 hover:text-stone-900 disabled:text-stone-300"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted transition-colors duration-150 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
       >
         {visible ? (
           <svg
-            width="17"
-            height="17"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -68,8 +65,8 @@ export function PasswordInput({
           </svg>
         ) : (
           <svg
-            width="17"
-            height="17"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"

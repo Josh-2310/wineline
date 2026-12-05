@@ -95,12 +95,13 @@ export function MenuCatalog({
       return;
     }
     setSelectedCategories(initialCategories);
-    setPage(1);
-    setUserInteracted(true);
+    setSelectedOrigins(initialOrigins);
+    setQuery(initialQuery);
+    setPage(initialPage);
+    setUserInteracted(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialCategoryKey]);
+  }, [initialCategoryKey, initialPage]);
 
-  // Sync URL query params without full server round-trip
   useEffect(() => {
     const params = new URLSearchParams();
     if (query.trim()) params.set("q", query.trim());
@@ -164,7 +165,6 @@ export function MenuCatalog({
     maxPrice,
   ]);
 
-  // Use initial server-filtered slice until full catalog finishes loading or user changes filter/page
   const useServerFilteredSnapshot =
     hasServerFilter && !allLoaded && !userInteracted && page === initialPage;
 
@@ -207,27 +207,28 @@ export function MenuCatalog({
   const maxPercent = (maxPrice / maxCatalogPrice) * 100;
 
   return (
-    <div ref={topRef} className="mt-6 grid gap-8 lg:grid-cols-[260px_1fr]">
-      {/* Filter sidebar */}
-      <aside className="h-fit space-y-6 border border-stone-200 bg-white p-5">
-        <div className="flex items-center justify-between border-b border-stone-200 pb-3">
-          <h2 className="text-sm font-semibold text-stone-900">Bộ lọc</h2>
+    <div
+      ref={topRef}
+      className="mt-10 grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)]"
+    >
+      <aside className="well grained h-fit space-y-6 p-6">
+        <div className="flex items-baseline justify-between border-b border-rule pb-4">
+          <h2 className="text-xl text-ink">Bộ lọc</h2>
           {hasActiveFilter && (
             <button
               type="button"
               onClick={resetFilters}
-              className="text-xs font-medium text-[#722F37] hover:underline"
+              className="cellar-link text-xs"
             >
               Xóa bộ lọc
             </button>
           )}
         </div>
 
-        {/* Search */}
         <div>
           <label
             htmlFor="menu-search"
-            className="block text-xs font-semibold uppercase tracking-wider text-stone-500"
+            className="block text-sm font-medium text-muted"
           >
             Tìm theo tên
           </label>
@@ -241,16 +242,13 @@ export function MenuCatalog({
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Nhập tên rượu..."
-            className="mt-2 w-full border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-600 focus:outline-none"
+            placeholder="Nhập tên rượu…"
+            className="field mt-2 text-sm"
           />
         </div>
 
-        {/* Category checkboxes */}
-        <fieldset className="border-t border-stone-200 pt-5">
-          <legend className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-            Loại rượu
-          </legend>
+        <fieldset className="border-t border-rule pt-5">
+          <legend className="text-sm font-medium text-muted">Loại rượu</legend>
           <div className="mt-3 space-y-2.5">
             {categories.map((cat) => {
               const checked = selectedCategories.includes(cat.slug);
@@ -258,7 +256,7 @@ export function MenuCatalog({
               return (
                 <label
                   key={cat.id}
-                  className="flex cursor-pointer items-center justify-between gap-2 text-sm text-stone-700 hover:text-stone-900"
+                  className="flex cursor-pointer items-center justify-between gap-2 py-0.5 text-sm text-ink-2 transition-colors duration-150 hover:text-ink"
                 >
                   <span className="flex items-center gap-2.5">
                     <input
@@ -271,13 +269,13 @@ export function MenuCatalog({
                         );
                         setPage(1);
                       }}
-                      className="h-4 w-4 cursor-pointer accent-[#722F37]"
+                      className="h-4 w-4 cursor-pointer accent-accent"
                     />
-                    <span className={checked ? "font-medium text-stone-900" : ""}>
+                    <span className={checked ? "font-medium text-ink" : ""}>
                       {cat.name}
                     </span>
                   </span>
-                  <span className="text-xs text-stone-400 tabular-nums">
+                  <span className="text-xs text-muted tabular-nums">
                     {count}
                   </span>
                 </label>
@@ -286,24 +284,19 @@ export function MenuCatalog({
           </div>
         </fieldset>
 
-        {/* Dual-thumb Price Slider */}
-        <div className="border-t border-stone-200 pt-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              Mức giá
-            </span>
-          </div>
+        <div className="border-t border-rule pt-5">
+          <p className="text-sm font-medium text-muted">Khoảng giá</p>
 
-          <div className="mt-2.5 flex items-center justify-between text-xs font-medium text-stone-800 tabular-nums">
+          <div className="mt-3 flex items-center justify-between text-xs font-medium text-ink tabular-nums">
             <span>{formatVnd(minPrice)}</span>
-            <span className="text-stone-400">—</span>
+            <span className="text-muted">đến</span>
             <span>{formatVnd(maxPrice)}</span>
           </div>
 
           <div className="relative mt-4 flex h-6 items-center">
-            <div className="h-1.5 w-full rounded-full bg-stone-200" />
+            <div className="h-1.5 w-full rounded-pill bg-rule" />
             <div
-              className="absolute h-1.5 rounded-full bg-[#722F37]"
+              className="absolute h-1.5 rounded-pill bg-accent"
               style={{
                 left: `${minPercent}%`,
                 right: `${100 - maxPercent}%`,
@@ -343,25 +336,22 @@ export function MenuCatalog({
             />
           </div>
 
-          <div className="mt-1 flex justify-between text-[11px] text-stone-400 tabular-nums">
+          <div className="mt-1 flex justify-between text-xs text-muted tabular-nums">
             <span>0 ₫</span>
             <span>{formatVnd(maxCatalogPrice)}</span>
           </div>
         </div>
 
-        {/* Origin checkboxes */}
         {origins.length > 0 && (
-          <fieldset className="border-t border-stone-200 pt-5">
-            <legend className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              Xuất xứ
-            </legend>
-            <div className="mt-3 space-y-2">
+          <fieldset className="border-t border-rule pt-5">
+            <legend className="text-sm font-medium text-muted">Xuất xứ</legend>
+            <div className="mt-3 space-y-2.5">
               {origins.map((origin) => {
                 const checked = selectedOrigins.includes(origin);
                 return (
                   <label
                     key={origin}
-                    className="flex cursor-pointer items-center gap-2.5 text-sm text-stone-700 hover:text-stone-900"
+                    className="flex cursor-pointer items-center gap-2.5 py-0.5 text-sm text-ink-2 transition-colors duration-150 hover:text-ink"
                   >
                     <input
                       type="checkbox"
@@ -371,9 +361,9 @@ export function MenuCatalog({
                         setSelectedOrigins((prev) => toggleItem(prev, origin));
                         setPage(1);
                       }}
-                      className="h-4 w-4 cursor-pointer accent-[#722F37]"
+                      className="h-4 w-4 cursor-pointer accent-accent"
                     />
-                    <span className={checked ? "font-medium text-stone-900" : ""}>
+                    <span className={checked ? "font-medium text-ink" : ""}>
                       {origin}
                     </span>
                   </label>
@@ -384,18 +374,17 @@ export function MenuCatalog({
         )}
       </aside>
 
-      {/* Product Grid + Pagination */}
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 text-xs text-stone-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-5 text-sm text-muted">
           <span className="tabular-nums">
-            Tìm thấy <strong className="text-stone-800">{effectiveTotal}</strong> /{" "}
-            {totalCatalogCount} sản phẩm
+            Có <strong className="font-medium text-ink">{effectiveTotal}</strong>{" "}
+            trên {totalCatalogCount} chai rượu
           </span>
           {hasActiveFilter && (
             <button
               type="button"
               onClick={resetFilters}
-              className="btn-secondary px-3 py-1 text-xs font-medium"
+              className="btn-secondary btn-compact"
             >
               Đặt lại bộ lọc
             </button>
@@ -403,23 +392,26 @@ export function MenuCatalog({
         </div>
 
         {!pageReady ? (
-          <ProductGridSkeleton count={6} cols="sm:grid-cols-2 xl:grid-cols-3" />
+          <ProductGridSkeleton
+            count={6}
+            cols="sm:grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-[repeat(3,minmax(0,1fr))]"
+          />
         ) : effectiveTotal === 0 ? (
-          <div className="animate-fade-in border border-stone-200 bg-white p-10 text-center">
-            <p className="text-sm text-stone-600">
-              Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.
+          <div className="well p-12 text-center">
+            <p className="text-base text-ink-2">
+              Chưa có chai rượu nào khớp với bộ lọc đang chọn.
             </p>
             <button
               type="button"
               onClick={resetFilters}
-              className="btn-secondary mt-4 px-4 py-2 text-xs font-medium"
+              className="btn-secondary btn-compact mt-5"
             >
-              Xem toàn bộ danh mục
+              Mở lại toàn bộ kệ rượu
             </button>
           </div>
         ) : (
-          <div className="space-y-6">
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-8">
+            <div className="grid gap-8 sm:grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-[repeat(3,minmax(0,1fr))]">
               {pageProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

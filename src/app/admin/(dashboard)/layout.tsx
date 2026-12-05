@@ -15,16 +15,14 @@ export default async function AdminDashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#fafaf8]">
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[240px_1fr]">
-        {/* Thanh tab điều hướng dạng cột bên trái */}
+    <div className="min-h-screen bg-paper text-ink">
+      <div className="container grid gap-8 py-10 lg:grid-cols-[248px_minmax(0,1fr)]">
         <aside>
-          <div className="lg:sticky lg:top-6">
+          <div className="lg:sticky lg:top-8">
             <AdminNav adminEmail={admin.email} />
           </div>
         </aside>
 
-        {/* Nội dung quản trị hiển thị bên phải */}
         <main className="min-w-0">{children}</main>
       </div>
     </div>

@@ -28,39 +28,37 @@ export function Pagination({
   if (totalItems === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4 text-xs text-stone-600">
-      <div className="flex flex-wrap items-center gap-2 tabular-nums">
+    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-6 text-sm text-muted">
+      <div className="flex flex-wrap items-center gap-3 tabular-nums">
         <span>
-          Hiển thị <strong className="text-stone-900">{start}–{end}</strong> /{" "}
-          <strong className="text-stone-900">{totalItems}</strong> {itemLabel}
+          Hiển thị <strong className="font-medium text-ink">{start}</strong> đến{" "}
+          <strong className="font-medium text-ink">{end}</strong> trong{" "}
+          <strong className="font-medium text-ink">{totalItems}</strong>{" "}
+          {itemLabel}
         </span>
         {backgroundLoading && (
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-stone-400">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#722F37]/70"
-            />
-            Đang tải ngầm các trang sau...
+          <span role="status" className="text-xs text-muted">
+            Đang tải ngầm các trang sau…
           </span>
         )}
       </div>
 
       {totalPages > 1 && (
-        <nav aria-label="Phân trang" className="flex flex-wrap items-center gap-1">
+        <nav aria-label="Phân trang" className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={safePage <= 1}
             onClick={() => onPageChange(safePage - 1)}
-            className="btn-secondary px-2.5 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40"
+            className="chip"
           >
-            ← Trước
+            Trước
           </button>
 
           {pageNumbers.map((entry, idx) =>
             entry === "ellipsis" ? (
               <span
                 key={`ellipsis-${idx}`}
-                className="px-1.5 text-stone-400 select-none"
+                className="px-2 text-muted select-none"
               >
                 …
               </span>
@@ -70,10 +68,8 @@ export function Pagination({
                 type="button"
                 aria-current={entry === safePage ? "page" : undefined}
                 onClick={() => onPageChange(entry)}
-                className={`min-w-8 border px-2.5 py-1.5 text-xs font-medium tabular-nums ${
-                  entry === safePage
-                    ? "border-[#722F37] bg-[#722F37] text-white"
-                    : "btn-secondary"
+                className={`chip min-w-11 tabular-nums ${
+                  entry === safePage ? "chip-active" : ""
                 }`}
               >
                 {entry}
@@ -85,9 +81,9 @@ export function Pagination({
             type="button"
             disabled={safePage >= totalPages}
             onClick={() => onPageChange(safePage + 1)}
-            className="btn-secondary px-2.5 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40"
+            className="chip"
           >
-            Sau →
+            Sau
           </button>
         </nav>
       )}

@@ -1,0 +1,28 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Catalogue",
+  "theme": "spore",
+  "axes": "dark/roman-serif/warm",
+  "hero": "Poster",
+  "nav": "edge-aligned",
+  "footer": "colophon block",
+  "imagery": "photographs, user 1 (/images/hero-banner.jpg)",
+  "photos": [],
+  "entry": "src/app/(store)/page.tsx",
+  "fingerprint": "Overlapping|Asymmetric spans|Hairline|Solid|Full-bleed|None",
+  "sections": [
+   "Poster",
+   "Grid",
+   "Rows",
+   "One-Figure Well",
+   "Colophon"
+  ],
+  "signature": "full-bleed cellar photograph over ruled shelf rows with prices in oyster pink",
+  "waived": [],
+  "prompt": "dark luxury wine cellar and spirits shop with curated bottles, tasting notes and ordering",
+  "date": "2026-12-05"
+ }
+]

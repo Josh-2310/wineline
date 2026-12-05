@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { aggregateRevenue, formatVnd, PAYMENT_METHOD_LABELS } from "@/lib/domain";
+import {
+  aggregateRevenue,
+  formatVnd,
+  PAYMENT_METHOD_LABELS,
+} from "@/lib/domain";
 import type { Order } from "@/types";
 
 export function RevenueView({ completedOrders }: { completedOrders: Order[] }) {
@@ -12,14 +16,16 @@ export function RevenueView({ completedOrders }: { completedOrders: Order[] }) {
   const totalRevenue = completedOrders.reduce((s, o) => s + o.total, 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border border-stone-200 bg-white p-5">
+    <div className="space-y-8">
+      <div className="well grained flex flex-wrap items-end justify-between gap-6 p-6 sm:p-8">
         <div>
-          <p className="text-xs text-stone-500">Tổng doanh thu đơn hoàn tất</p>
-          <p className="mt-1 text-2xl font-semibold text-stone-900 tabular-nums">
+          <p className="text-xs font-medium text-muted">
+            Tổng doanh thu đơn hoàn tất
+          </p>
+          <p className="price-figure mt-2 text-4xl">
             {formatVnd(totalRevenue)}
           </p>
-          <p className="mt-0.5 text-xs text-stone-500 tabular-nums">
+          <p className="mt-1 text-xs text-muted tabular-nums">
             {completedOrders.length} đơn hoàn tất
           </p>
         </div>
@@ -27,62 +33,55 @@ export function RevenueView({ completedOrders }: { completedOrders: Order[] }) {
         <div className="flex gap-2">
           <button
             type="button"
+            aria-pressed={granularity === "day"}
             onClick={() => setGranularity("day")}
-            className={`border px-3 py-1.5 text-xs font-medium ${
-              granularity === "day"
-                ? "border-[#722F37] bg-[#722F37] text-white"
-                : "border-stone-300 bg-white text-stone-700"
-            }`}
+            className={`chip ${granularity === "day" ? "chip-active" : ""}`}
           >
             Theo ngày
           </button>
           <button
             type="button"
+            aria-pressed={granularity === "month"}
             onClick={() => setGranularity("month")}
-            className={`border px-3 py-1.5 text-xs font-medium ${
-              granularity === "month"
-                ? "border-[#722F37] bg-[#722F37] text-white"
-                : "border-stone-300 bg-white text-stone-700"
-            }`}
+            className={`chip ${granularity === "month" ? "chip-active" : ""}`}
           >
             Theo tháng
           </button>
         </div>
       </div>
 
-      {/* Period breakdown */}
-      <section className="border border-stone-200 bg-white p-5">
-        <h2 className="text-base font-semibold text-stone-900">
+      <section className="well p-6">
+        <h2 className="text-2xl text-ink">
           Doanh thu {granularity === "day" ? "theo ngày" : "theo tháng"}
         </h2>
 
         {buckets.length === 0 ? (
-          <p className="mt-4 text-sm text-stone-500">
+          <p className="mt-5 text-sm text-muted">
             Chưa có đơn hàng hoàn tất nào.
           </p>
         ) : (
-          <div className="mt-4 space-y-3">
+          <div className="mt-6 space-y-4">
             {buckets.map((bucket) => {
               const widthPct =
                 maxRevenue > 0
                   ? Math.max(4, Math.round((bucket.revenue / maxRevenue) * 100))
                   : 0;
               return (
-                <div key={bucket.period} className="space-y-1 text-sm">
+                <div key={bucket.period} className="space-y-2 text-sm">
                   <div className="flex items-center justify-between gap-4">
-                    <span className="font-medium text-stone-800 tabular-nums">
+                    <span className="font-medium text-ink tabular-nums">
                       {bucket.period}
                     </span>
-                    <span className="text-xs text-stone-600 tabular-nums">
-                      {bucket.orderCount} đơn ·{" "}
-                      <strong className="text-stone-900">
+                    <span className="text-xs text-muted tabular-nums">
+                      {bucket.orderCount} đơn,{" "}
+                      <strong className="font-medium text-ink">
                         {formatVnd(bucket.revenue)}
                       </strong>
                     </span>
                   </div>
-                  <div className="h-2 w-full bg-stone-100">
+                  <div className="h-2.5 w-full rounded-pill bg-paper-3">
                     <div
-                      className="h-2 bg-[#722F37]"
+                      className="h-2.5 rounded-pill bg-accent"
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
@@ -93,49 +92,59 @@ export function RevenueView({ completedOrders }: { completedOrders: Order[] }) {
         )}
       </section>
 
-      {/* Completed orders list */}
-      <section className="overflow-x-auto border border-stone-200 bg-white">
-        <div className="border-b border-stone-200 px-5 py-4">
-          <h2 className="text-base font-semibold text-stone-900">
-            Danh sách đơn đã hoàn tất
-          </h2>
-        </div>
+      <section className="space-y-4">
+        <h2 className="text-2xl text-ink">Danh sách đơn đã hoàn tất</h2>
 
         {completedOrders.length === 0 ? (
-          <p className="p-5 text-sm text-stone-500">Chưa có dữ liệu.</p>
+          <p className="well p-8 text-sm text-muted">Chưa có dữ liệu.</p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">Mã đơn</th>
-                <th className="px-4 py-3 font-medium">Ngày đặt</th>
-                <th className="px-4 py-3 font-medium">Khách hàng</th>
-                <th className="px-4 py-3 font-medium">Thanh toán</th>
-                <th className="px-4 py-3 text-right font-medium">Doanh thu</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {completedOrders.map((order) => (
-                <tr key={order.id}>
-                  <td className="px-4 py-3 font-medium tabular-nums">
-                    {order.order_code}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-stone-600 tabular-nums">
-                    {new Date(order.created_at).toLocaleString("vi-VN")}
-                  </td>
-                  <td className="px-4 py-3 text-stone-700">
-                    {order.customer_name}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-stone-600">
-                    {PAYMENT_METHOD_LABELS[order.payment_method]}
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium tabular-nums">
-                    {formatVnd(order.total)}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-rule text-xs text-muted">
+                <tr>
+                  <th className="px-4 py-3 font-medium whitespace-nowrap">
+                    Mã đơn
+                  </th>
+                  <th className="px-4 py-3 font-medium whitespace-nowrap">
+                    Ngày đặt
+                  </th>
+                  <th className="px-4 py-3 font-medium whitespace-nowrap">
+                    Khách hàng
+                  </th>
+                  <th className="px-4 py-3 font-medium whitespace-nowrap">
+                    Thanh toán
+                  </th>
+                  <th className="px-4 py-3 text-right font-medium whitespace-nowrap">
+                    Doanh thu
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-rule border-b border-rule">
+                {completedOrders.map((order) => (
+                  <tr
+                    key={order.id}
+                    className="transition-colors duration-150 hover:bg-paper-2"
+                  >
+                    <td className="px-4 py-4 font-medium text-ink tabular-nums">
+                      {order.order_code}
+                    </td>
+                    <td className="px-4 py-4 text-xs text-muted tabular-nums">
+                      {new Date(order.created_at).toLocaleString("vi-VN")}
+                    </td>
+                    <td className="px-4 py-4 text-ink-2">
+                      {order.customer_name}
+                    </td>
+                    <td className="px-4 py-4 text-xs text-ink-2">
+                      {PAYMENT_METHOD_LABELS[order.payment_method]}
+                    </td>
+                    <td className="price-figure px-4 py-4 text-right text-base">
+                      {formatVnd(order.total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

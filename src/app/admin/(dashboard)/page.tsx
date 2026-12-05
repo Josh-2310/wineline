@@ -71,101 +71,101 @@ export default async function AdminOverviewPage() {
   ).length;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-stone-900">Tổng quan</h1>
-        <p className="mt-1 text-sm text-stone-600">
-          Theo dõi nhanh doanh thu, đơn cần duyệt, khách hàng và tồn kho sản phẩm.
+    <div className="space-y-10">
+      <div className="border-b border-rule pb-6">
+        <h1 className="text-4xl text-ink">Tổng quan hầm rượu</h1>
+        <p className="mt-2 text-sm text-ink-2">
+          Theo dõi doanh thu, đơn chờ duyệt, khách hàng thành viên và tồn kho kệ rượu.
         </p>
       </div>
 
-      {/* KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="border border-stone-200 bg-white p-5">
-          <p className="text-xs text-stone-500">Tổng doanh thu (đơn hoàn tất)</p>
-          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
-            {formatVnd(totalRevenue)}
+      <div className="well grained grid gap-8 p-6 sm:grid-cols-2 lg:grid-cols-3 lg:p-8">
+        <div>
+          <p className="text-xs font-medium text-muted whitespace-nowrap">
+            Tổng doanh thu đơn hoàn tất
           </p>
+          <p className="price-figure mt-2 text-3xl">{formatVnd(totalRevenue)}</p>
         </div>
 
-        <div className="border border-stone-200 bg-white p-5">
-          <p className="text-xs text-stone-500">Đơn chờ duyệt / Tổng đơn</p>
-          <p className="mt-2 text-2xl font-semibold text-[#722F37] tabular-nums">
+        <div>
+          <p className="text-xs font-medium text-muted whitespace-nowrap">
+            Đơn chờ duyệt trên tổng đơn
+          </p>
+          <p className="figure-display mt-2 text-3xl text-ink">
             {pendingOrders.length}{" "}
-            <span className="text-base font-normal text-stone-400">
+            <span className="font-body text-base font-normal text-muted">
               / {totalOrders}
             </span>
           </p>
         </div>
 
-        <div className="border border-stone-200 bg-white p-5">
-          <p className="text-xs text-stone-500">
-            Đơn chuyển khoản chờ đối soát
+        <div>
+          <p className="text-xs font-medium text-muted whitespace-nowrap">
+            Chuyển khoản chờ đối soát
           </p>
-          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
+          <p className="figure-display mt-2 text-3xl text-ink">
             {transferPending.length}
           </p>
         </div>
 
-        <div className="border border-stone-200 bg-white p-5">
-          <p className="text-xs text-stone-500">
-            Sắp hết hàng (≤ {LOW_STOCK_THRESHOLD} chai)
+        <div className="border-t border-rule pt-6">
+          <p className="text-xs font-medium text-muted whitespace-nowrap">
+            Sắp hết hàng (tối đa {LOW_STOCK_THRESHOLD} chai)
           </p>
-          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
+          <p className="figure-display mt-2 text-3xl text-ink">
             {lowStockProducts.length}
           </p>
         </div>
 
-        <div className="border border-stone-200 bg-white p-5">
-          <p className="text-xs text-stone-500">Sản phẩm đã hết hàng</p>
-          <p className="mt-2 text-2xl font-semibold text-red-700 tabular-nums">
+        <div className="border-t border-rule pt-6">
+          <p className="text-xs font-medium text-muted whitespace-nowrap">
+            Sản phẩm đã hết hàng
+          </p>
+          <p className="figure-display mt-2 text-3xl text-error">
             {outOfStockCount}
           </p>
         </div>
 
-        <div className="border border-stone-200 bg-white p-5">
-          <p className="text-xs text-stone-500">Tổng tài khoản đã đăng ký</p>
-          <p className="mt-2 text-2xl font-semibold text-stone-900 tabular-nums">
+        <div className="border-t border-rule pt-6">
+          <p className="text-xs font-medium text-muted whitespace-nowrap">
+            Tài khoản đã đăng ký
+          </p>
+          <p className="figure-display mt-2 text-3xl text-ink">
             {customerCount}
           </p>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="border border-stone-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-stone-900">
-              Đơn chờ duyệt mới nhất
-            </h2>
-            <Link
-              href="/admin/orders"
-              className="text-xs font-medium text-[#722F37] hover:underline"
-            >
-              Xem tất cả →
+      <div className="grid gap-8 lg:grid-cols-2">
+        <section className="well p-6">
+          <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-4">
+            <h2 className="text-2xl text-ink">Đơn chờ duyệt mới nhất</h2>
+            <Link href="/admin/orders" className="cellar-link text-xs">
+              Xem tất cả
             </Link>
           </div>
 
           {pendingOrders.length === 0 ? (
-            <p className="mt-4 text-sm text-stone-500">
-              Không có đơn hàng nào đang chờ duyệt.
+            <p className="mt-5 text-sm text-muted">
+              Hiện không có đơn hàng nào đang chờ duyệt.
             </p>
           ) : (
-            <ul className="mt-4 divide-y divide-stone-100 text-sm">
+            <ul className="mt-2 divide-y divide-rule text-sm">
               {pendingOrders.slice(0, 5).map((order) => (
                 <li
                   key={order.id}
-                  className="flex items-center justify-between gap-3 py-2.5"
+                  className="flex items-center justify-between gap-3 py-3.5"
                 >
                   <div>
-                    <p className="font-medium text-stone-900 tabular-nums">
+                    <p className="font-medium text-ink tabular-nums">
                       {order.order_code}
                     </p>
-                    <p className="text-xs text-stone-500">
-                      {order.customer_name} · {ORDER_STATUS_LABELS[order.status]}
-                      {order.transfer_bill_url ? " · Có bill" : ""}
+                    <p className="mt-0.5 text-xs text-muted">
+                      {order.customer_name}, {ORDER_STATUS_LABELS[order.status]}
+                      {order.transfer_bill_url ? ", kèm biên lai" : ""}
                     </p>
                   </div>
-                  <span className="font-medium text-stone-900 tabular-nums">
+                  <span className="price-figure text-lg">
                     {formatVnd(order.total)}
                   </span>
                 </li>
@@ -174,34 +174,31 @@ export default async function AdminOverviewPage() {
           )}
         </section>
 
-        <section className="border border-stone-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-stone-900">
-              Sản phẩm sắp hết hàng
-            </h2>
-            <Link
-              href="/admin/products"
-              className="text-xs font-medium text-[#722F37] hover:underline"
-            >
-              Quản lý kho →
+        <section className="well p-6">
+          <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-4">
+            <h2 className="text-2xl text-ink">Chai rượu sắp hết hàng</h2>
+            <Link href="/admin/products" className="cellar-link text-xs">
+              Quản lý kho
             </Link>
           </div>
 
           {lowStockProducts.length === 0 ? (
-            <p className="mt-4 text-sm text-stone-500">
-              Tất cả sản phẩm đang bán đều có đủ tồn kho.
+            <p className="mt-5 text-sm text-muted">
+              Tất cả sản phẩm đang bán đều còn đủ tồn kho.
             </p>
           ) : (
-            <ul className="mt-4 divide-y divide-stone-100 text-sm">
+            <ul className="mt-2 divide-y divide-rule text-sm">
               {lowStockProducts.slice(0, 6).map((prod) => (
                 <li
                   key={prod.id}
-                  className="flex items-center justify-between gap-3 py-2.5"
+                  className="flex items-center justify-between gap-3 py-3.5"
                 >
-                  <span className="text-stone-800">{prod.name}</span>
+                  <span className="text-ink-2">{prod.name}</span>
                   <span
-                    className={`text-xs font-medium tabular-nums ${
-                      prod.stock === 0 ? "text-red-700" : "text-amber-800"
+                    className={`rounded-pill px-2.5 py-0.5 text-xs font-medium tabular-nums ${
+                      prod.stock === 0
+                        ? "bg-error-surface text-error"
+                        : "bg-paper-3 text-ink"
                     }`}
                   >
                     Còn {prod.stock} chai

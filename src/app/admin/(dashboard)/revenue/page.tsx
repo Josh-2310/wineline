@@ -15,13 +15,11 @@ export default async function AdminRevenuePage() {
   const completedOrders = (data ?? []) as Order[];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-stone-900">
-          Quản lý doanh thu
-        </h1>
-        <p className="mt-1 text-sm text-stone-600">
-          Thống kê doanh thu theo ngày/tháng từ các đơn hàng đã hoàn tất.
+    <div className="space-y-8">
+      <div className="border-b border-rule pb-6">
+        <h1 className="text-4xl text-ink">Doanh thu hầm rượu</h1>
+        <p className="mt-2 text-sm text-ink-2">
+          Thống kê doanh thu theo ngày và theo tháng từ các đơn hàng đã hoàn tất.
         </p>
       </div>
 

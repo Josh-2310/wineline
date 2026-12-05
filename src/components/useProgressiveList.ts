@@ -38,6 +38,7 @@ export function useProgressiveList<T extends { id: string }>({
   const [prepended, setPrepended] = useState<T[]>([]);
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
   const inFlightOffsets = useRef<Set<number>>(new Set());
+  const failedAttempts = useRef<Map<number, number>>(new Map());
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -46,6 +47,14 @@ export function useProgressiveList<T extends { id: string }>({
       mountedRef.current = false;
     };
   }, []);
+
+  const dropFailedChunk = useCallback(
+    (aligned: number) => {
+      if (!mountedRef.current) return;
+      setSlots((prev) => prev.filter((_, idx) => idx < aligned || idx >= aligned + batchSize || prev[idx] !== undefined));
+    },
+    [batchSize]
+  );
 
   const fetchBatchAt = useCallback(
     async (offset: number, signal?: AbortSignal) => {
@@ -59,10 +68,16 @@ export function useProgressiveList<T extends { id: string }>({
           `${fetchUrl}${sep}offset=${aligned}&limit=${batchSize}`,
           { signal }
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          const tries = (failedAttempts.current.get(aligned) ?? 0) + 1;
+          failedAttempts.current.set(aligned, tries);
+          if (tries >= 2) dropFailedChunk(aligned);
+          return;
+        }
         const body = (await res.json()) as { items?: T[]; total?: number };
         const fetched = body.items ?? [];
         if (!mountedRef.current) return;
+        failedAttempts.current.delete(aligned);
 
         setSlots((prev) => {
           const targetLen =
@@ -75,19 +90,21 @@ export function useProgressiveList<T extends { id: string }>({
               next[aligned + i] = fetched[i];
             }
           }
-          // If server returned fewer items than expected at tail, trim trailing undefined slots
           if (fetched.length < batchSize && aligned + fetched.length < next.length) {
             return next.slice(0, aligned + fetched.length);
           }
           return next;
         });
-      } catch {
-        // Ignore aborted or transient background fetch errors
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        const tries = (failedAttempts.current.get(aligned) ?? 0) + 1;
+        failedAttempts.current.set(aligned, tries);
+        if (tries >= 2) dropFailedChunk(aligned);
       } finally {
         inFlightOffsets.current.delete(aligned);
       }
     },
-    [batchSize, fetchUrl]
+    [batchSize, fetchUrl, dropFailedChunk]
   );
 
   const firstMissingIndex = useMemo(
@@ -100,7 +117,7 @@ export function useProgressiveList<T extends { id: string }>({
   useEffect(() => {
     if (allLoaded) return;
     const controller = new AbortController();
-    const delay = urgent ? 10 : 280;
+    const delay = urgent ? 20 : 350;
 
     const timer = setTimeout(() => {
       fetchBatchAt(firstMissingIndex, controller.signal);
@@ -112,7 +129,6 @@ export function useProgressiveList<T extends { id: string }>({
     };
   }, [allLoaded, firstMissingIndex, fetchBatchAt, urgent]);
 
-  // Priority jump: if user clicks a page whose batch hasn't been background-loaded yet, fetch it immediately
   const ensureRangeLoaded = useCallback(
     (startIndex: number, endIndex: number) => {
       if (allLoaded) return;

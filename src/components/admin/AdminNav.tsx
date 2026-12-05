@@ -47,8 +47,8 @@ export function AdminNav({ adminEmail }: { adminEmail: string | null }) {
               href={item.href}
               className={`border px-3 py-2 text-sm font-medium ${
                 active
-                  ? "border-[#722F37] bg-[#722F37] text-white"
-                  : "border-transparent text-stone-700 hover:border-stone-200 hover:bg-stone-100 hover:text-stone-900"
+                  ? "border-[#722F37] bg-[#722F37] text-white shadow-xs"
+                  : "border-transparent text-stone-700 hover:translate-x-0.5 hover:border-stone-200 hover:bg-stone-100 hover:text-stone-900"
               }`}
             >
               {item.label}

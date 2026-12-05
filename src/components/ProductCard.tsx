@@ -38,8 +38,8 @@ export function ProductCard({ product }: { product: Product }) {
   }
 
   return (
-    <article className="group flex flex-col border border-stone-200 bg-white transition-colors hover:border-stone-300">
-      <Link href={`/products/${product.slug}`} className="block">
+    <article className="card-interactive animate-fade-up group flex flex-col border border-stone-200 bg-white">
+      <Link href={`/products/${product.slug}`} className="block overflow-hidden">
         <ProductVisual
           imageUrl={product.image_url}
           name={product.name}
@@ -58,7 +58,10 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
 
         <h3 className="mt-1.5 text-base font-medium leading-snug text-stone-900">
-          <Link href={`/products/${product.slug}`} className="hover:text-[#722F37]">
+          <Link
+            href={`/products/${product.slug}`}
+            className="transition-colors group-hover:text-[#722F37] hover:text-[#722F37]"
+          >
             {product.name}
           </Link>
         </h3>

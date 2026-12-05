@@ -41,7 +41,7 @@ export default async function ProductDetailPage({
       </nav>
 
       <div className="mt-6 grid gap-10 md:grid-cols-2">
-        <div className="border border-stone-200 bg-white">
+        <div className="animate-fade-up border border-stone-200 bg-white">
           <ProductVisual
             imageUrl={product.image_url}
             name={product.name}
@@ -50,7 +50,7 @@ export default async function ProductDetailPage({
           />
         </div>
 
-        <div>
+        <div className="animate-fade-up delay-1">
           <p className="text-xs uppercase tracking-wider text-stone-500">
             {product.category?.name ?? "Rượu"} · {product.origin}
           </p>

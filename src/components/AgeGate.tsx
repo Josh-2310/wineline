@@ -38,9 +38,9 @@ export function AgeGate() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="age-gate-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-4"
+      className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md border border-stone-200 bg-white p-8 text-stone-900">
+      <div className="animate-pop w-full max-w-md border border-stone-200 bg-white p-8 text-stone-900 shadow-xl">
         <p className="text-xs uppercase tracking-widest text-stone-500">
           WineLine · Xác nhận độ tuổi
         </p>

@@ -35,15 +35,24 @@ export default function SupportPage() {
         </h2>
         <div className="mt-4 divide-y divide-stone-200 border border-stone-200 bg-white">
           {FAQS.map((item) => (
-            <details key={item.q} className="group p-5">
+            <details
+              key={item.q}
+              className="group p-5 transition-colors hover:bg-stone-50/70"
+            >
               <summary className="cursor-pointer list-none font-medium text-stone-900">
                 <div className="flex items-center justify-between gap-4">
-                  <span>{item.q}</span>
-                  <span className="text-stone-400 group-open:hidden">+</span>
-                  <span className="hidden text-stone-400 group-open:inline">−</span>
+                  <span className="transition-colors group-hover:text-[#722F37]">
+                    {item.q}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block text-lg leading-none text-stone-400 transition-transform duration-200 group-open:rotate-45 group-open:text-[#722F37]"
+                  >
+                    +
+                  </span>
                 </div>
               </summary>
-              <p className="mt-3 text-sm leading-relaxed text-stone-600">
+              <p className="animate-fade-in mt-3 text-sm leading-relaxed text-stone-600">
                 {item.a}
               </p>
             </details>

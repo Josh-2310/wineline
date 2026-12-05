@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
 interface ProductVisualProps {
   imageUrl?: string | null;
   name: string;
@@ -12,16 +16,41 @@ export function ProductVisual({
   aspect = "card",
 }: ProductVisualProps) {
   const heightClass = aspect === "detail" ? "aspect-[4/5]" : "aspect-[4/4]";
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  if (imageUrl) {
+  useEffect(() => {
+    setFailed(false);
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [imageUrl]);
+
+  if (imageUrl && !failed) {
     return (
       <div
-        className={`group ${heightClass} flex w-full items-center justify-center overflow-hidden border-b border-stone-200/70 bg-white p-4`}
+        className={`group relative ${heightClass} flex w-full items-center justify-center overflow-hidden border-b border-stone-200/70 bg-white p-4`}
       >
+        {!loaded && (
+          <div aria-hidden="true" className="skeleton absolute inset-0 z-10" />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(114,47,55,0.06)_0%,transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        />
         <img
+          ref={imgRef}
           src={imageUrl}
           alt={name}
-          className="h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+          className={`relative h-full w-full object-contain transition-all duration-500 ease-out group-hover:scale-105 ${
+            loaded ? "scale-100 opacity-100" : "scale-[0.97] opacity-0"
+          }`}
           loading="lazy"
         />
       </div>
@@ -41,7 +70,7 @@ export function ProductVisual({
         stroke="currentColor"
         strokeWidth="1.5"
         aria-hidden="true"
-        className="transition-transform duration-300 ease-out group-hover:scale-105"
+        className="transition-transform duration-300 ease-out group-hover:scale-105 group-hover:text-[#722F37]"
       >
         <path d="M14 4h8v12l6 10v38a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V26l6-10V4Z" />
         <line x1="14" y1="10" x2="22" y2="10" />

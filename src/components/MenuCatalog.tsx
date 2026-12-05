@@ -52,6 +52,12 @@ export function MenuCatalog({
       : maxCatalogPrice
   );
 
+  const initialCategoryKey = initialCategories.join(",");
+  useEffect(() => {
+    setSelectedCategories(initialCategories);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCategoryKey]);
+
   // Sync URL query params without full server round-trip
   useEffect(() => {
     const params = new URLSearchParams();
@@ -300,7 +306,7 @@ export function MenuCatalog({
         </div>
 
         {filteredProducts.length === 0 ? (
-          <div className="border border-stone-200 bg-white p-10 text-center">
+          <div className="animate-fade-in border border-stone-200 bg-white p-10 text-center">
             <p className="text-sm text-stone-600">
               Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.
             </p>

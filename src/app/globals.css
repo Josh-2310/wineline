@@ -16,6 +16,7 @@
   html {
     background-color: #fafaf8;
     color: #1c1917;
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -27,11 +28,12 @@
   a[href] {
     cursor: pointer;
     transition:
-      background-color 150ms ease,
-      border-color 150ms ease,
-      color 150ms ease,
-      box-shadow 150ms ease,
-      transform 120ms ease;
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      box-shadow 200ms ease,
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
   }
 
   button:not(:disabled):active {
@@ -52,6 +54,135 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Shimmer skeleton */
+@keyframes wine-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    #eceae5 0%,
+    #f6f5f2 45%,
+    #eceae5 90%
+  );
+  background-size: 200% 100%;
+  animation: wine-shimmer 1.5s ease-in-out infinite;
+}
+
+/* Entrance & micro-motion animations */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-in {
+  animation: fade-in 260ms ease-out both;
+}
+
+.animate-pop {
+  animation: modal-pop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-bg-zoom {
+  animation: hero-zoom 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.delay-1 {
+  animation-delay: 70ms;
+}
+
+.delay-2 {
+  animation-delay: 140ms;
+}
+
+.delay-3 {
+  animation-delay: 210ms;
+}
+
+/* Interactive card lift & warm shadow */
+.card-interactive {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-4px);
+  border-color: #bcaaa4;
+  box-shadow: 0 12px 26px -10px rgba(28, 25, 23, 0.14);
+}
+
+/* Animated navbar underline */
+.nav-link {
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: #722f37;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link:hover::after,
+.nav-link-active::after {
+  transform: scaleX(1);
+}
+
+/* Primary & Secondary Buttons */
 .btn-primary {
   background-color: #722f37;
   color: #ffffff;
@@ -61,7 +192,8 @@
 .btn-primary:hover:not(:disabled) {
   background-color: #592229;
   border-color: #592229;
-  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.14);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -4px rgba(114, 47, 55, 0.38);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -80,7 +212,8 @@
   background-color: #f5f5f4;
   border-color: #78716c;
   color: #1c1917;
-  box-shadow: 0 1px 4px rgba(28, 25, 23, 0.08);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px -3px rgba(28, 25, 23, 0.1);
 }
 
 .btn-secondary:active:not(:disabled) {
@@ -108,12 +241,13 @@
   border: 2px solid #722f37;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 120ms ease, background-color 120ms ease;
+  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .price-range-input::-webkit-slider-thumb:hover {
   background: #722f37;
-  transform: scale(1.12);
+  transform: scale(1.18);
+  box-shadow: 0 0 0 4px rgba(114, 47, 55, 0.15);
 }
 
 .price-range-input::-moz-range-thumb {
@@ -125,10 +259,30 @@
   border: 2px solid #722f37;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 120ms ease, background-color 120ms ease;
+  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .price-range-input::-moz-range-thumb:hover {
   background: #722f37;
-  transform: scale(1.12);
+  transform: scale(1.18);
+  box-shadow: 0 0 0 4px rgba(114, 47, 55, 0.15);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .card-interactive:hover {
+    transform: none;
+  }
 }

@@ -258,8 +258,26 @@ export default function CheckoutPage() {
 
   if (!ready) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-stone-500 sm:px-6">
-        Đang tải thông tin thanh toán...
+      <div
+        role="status"
+        aria-label="Đang tải thông tin thanh toán"
+        className="mx-auto max-w-6xl px-4 py-10 sm:px-6"
+      >
+        <div className="skeleton h-7 w-44" />
+        <div className="mt-6 grid gap-8 lg:grid-cols-3">
+          <div className="space-y-4 border border-stone-200 bg-white p-6 lg:col-span-2">
+            <div className="skeleton h-5 w-48" />
+            <div className="skeleton h-10 w-full" />
+            <div className="skeleton h-10 w-full" />
+            <div className="skeleton h-20 w-full" />
+          </div>
+          <div className="space-y-3 border border-stone-200 bg-white p-6">
+            <div className="skeleton h-5 w-36" />
+            <div className="skeleton h-4 w-full" />
+            <div className="skeleton h-4 w-3/4" />
+            <div className="skeleton mt-4 h-11 w-full" />
+          </div>
+        </div>
       </div>
     );
   }

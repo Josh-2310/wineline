@@ -22,7 +22,7 @@ export default async function HomePage() {
         <img
           src={HERO_IMAGE_URL}
           alt="WineLine — Bộ sưu tập rượu vang & rượu mạnh tuyển chọn"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="hero-bg-zoom absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
           className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/55 to-stone-950/20"
@@ -31,17 +31,17 @@ export default async function HomePage() {
 
         <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="max-w-xl">
-            <p className="text-xs uppercase tracking-widest text-stone-300">
+            <p className="animate-fade-up text-xs uppercase tracking-widest text-stone-300">
               WineLine · Bộ sưu tập tuyển chọn
             </p>
-            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
+            <h1 className="animate-fade-up delay-1 mt-3 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
               Hương vị nguyên bản cho những khoảnh khắc đáng nhớ.
             </h1>
-            <p className="mt-4 text-base leading-relaxed text-stone-200">
+            <p className="animate-fade-up delay-2 mt-4 text-base leading-relaxed text-stone-200">
               Vang đỏ, vang trắng, whisky và rượu mạnh tuyển chọn với nguồn gốc
               minh bạch, mô tả hương vị chuẩn xác và bảo quản đúng nhiệt độ.
             </p>
-            <div className="mt-8">
+            <div className="animate-fade-up delay-3 mt-8">
               <Link
                 href="/menu"
                 className="btn-primary inline-block px-7 py-3 text-sm font-medium"
@@ -94,9 +94,12 @@ export default async function HomePage() {
           </h2>
           <Link
             href="/menu"
-            className="text-sm font-medium text-[#722F37] hover:underline"
+            className="group inline-flex items-center gap-1 text-sm font-medium text-[#722F37]"
           >
-            Xem tất cả →
+            <span className="group-hover:underline">Xem tất cả</span>
+            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
+              →
+            </span>
           </Link>
         </div>
 
@@ -105,18 +108,21 @@ export default async function HomePage() {
             <Link
               key={cat.id}
               href={`/menu?category=${cat.slug}`}
-              className="flex flex-col justify-between border border-stone-200 bg-white p-4 hover:border-stone-400"
+              className="card-interactive group flex flex-col justify-between border border-stone-200 bg-white p-4"
             >
               <div>
-                <h3 className="text-sm font-semibold text-stone-900">
+                <h3 className="text-sm font-semibold text-stone-900 transition-colors group-hover:text-[#722F37]">
                   {cat.name}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
                   {cat.description}
                 </p>
               </div>
-              <span className="mt-4 text-xs font-medium text-[#722F37]">
-                Duyệt dòng này →
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#722F37]">
+                <span>Duyệt dòng này</span>
+                <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
+                  →
+                </span>
               </span>
             </Link>
           ))}
@@ -131,9 +137,12 @@ export default async function HomePage() {
           </h2>
           <Link
             href="/menu"
-            className="text-sm font-medium text-[#722F37] hover:underline"
+            className="group inline-flex items-center gap-1 text-sm font-medium text-[#722F37]"
           >
-            Tới Menu rượu →
+            <span className="group-hover:underline">Tới Menu rượu</span>
+            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
+              →
+            </span>
           </Link>
         </div>
 

@@ -71,7 +71,7 @@ function HeaderInner() {
   }, []);
 
   const iconBtnClass =
-    "relative inline-flex h-9 w-9 items-center justify-center border border-stone-200 bg-white text-stone-700 hover:border-stone-500 hover:bg-stone-100 hover:text-stone-900 active:scale-95";
+    "relative inline-flex h-9 w-9 items-center justify-center border border-stone-200 bg-white text-stone-700 hover:-translate-y-0.5 hover:border-[#722F37]/60 hover:bg-stone-50 hover:text-[#722F37] hover:shadow-xs active:scale-95";
 
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200 bg-[#fafaf8]/95 backdrop-blur-sm">
@@ -96,10 +96,10 @@ function HeaderInner() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`whitespace-nowrap border-b-2 py-0.5 text-sm ${
+                  className={`nav-link whitespace-nowrap py-0.5 text-sm ${
                     active
-                      ? "border-[#722F37] font-medium text-[#722F37]"
-                      : "border-transparent text-stone-600 hover:border-stone-300 hover:text-stone-900"
+                      ? "nav-link-active font-medium text-[#722F37]"
+                      : "text-stone-600 hover:text-stone-950"
                   }`}
                 >
                   {item.label}
@@ -164,7 +164,10 @@ function HeaderInner() {
               <path d="M16 10a4 4 0 0 1-8 0" />
             </svg>
             {ready && count > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center bg-[#722F37] px-1 text-[10px] font-medium text-white tabular-nums">
+              <span
+                key={count}
+                className="animate-pop absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center bg-[#722F37] px-1 text-[10px] font-medium text-white tabular-nums"
+              >
                 {count}
               </span>
             )}
@@ -227,7 +230,7 @@ function HeaderInner() {
       </div>
 
       {menuOpen && (
-        <nav className="border-t border-stone-200 bg-white px-4 py-4 lg:hidden">
+        <nav className="animate-fade-in border-t border-stone-200 bg-white px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-3 text-sm">
             {NAV_LINKS.map((item) => (
               <Link

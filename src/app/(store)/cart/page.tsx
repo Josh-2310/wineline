@@ -25,8 +25,31 @@ export default function CartPage() {
 
   if (!ready) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-stone-500 sm:px-6">
-        Đang tải giỏ hàng...
+      <div
+        role="status"
+        aria-label="Đang tải giỏ hàng"
+        className="mx-auto max-w-6xl px-4 py-10 sm:px-6"
+      >
+        <div className="skeleton h-7 w-36" />
+        <div className="mt-6 grid gap-8 lg:grid-cols-3">
+          <div className="space-y-4 border border-stone-200 bg-white p-5 lg:col-span-2">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div key={i} className="flex items-center justify-between gap-4 py-2">
+                <div className="space-y-2">
+                  <div className="skeleton h-4 w-48" />
+                  <div className="skeleton h-3 w-32" />
+                </div>
+                <div className="skeleton h-8 w-28" />
+              </div>
+            ))}
+          </div>
+          <div className="space-y-3 border border-stone-200 bg-white p-5">
+            <div className="skeleton h-5 w-32" />
+            <div className="skeleton h-4 w-full" />
+            <div className="skeleton h-4 w-full" />
+            <div className="skeleton mt-4 h-10 w-full" />
+          </div>
+        </div>
       </div>
     );
   }
